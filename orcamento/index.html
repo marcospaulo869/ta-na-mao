@@ -3,9 +3,21 @@
 <meta charset="utf-8">
 <title>Orçamento e Recibo</title>
 <meta name="theme-color" content="#1C5A63">
-<link rel="manifest" href="manifest.webmanifest">
+<link rel="manifest" href="manifest.webmanifest" id="app-manifest">
 <link rel="icon" href="img/icone-selo-branco-32.png">
-<link rel="apple-touch-icon" href="img/icone-selo-branco-180.png">
+<link rel="apple-touch-icon" href="img/icone-selo-branco-180.png" id="app-touch-icon">
+<script>
+/* Ícones separados (v95): o link ?app=orcamento ou ?app=recibo usa o manifesto do ícone só daquela função, então
+   "Adicionar à tela inicial" instala um ícone próprio (verde-azulado ou laranja) que abre direto nela. Mesmo endereço,
+   mesmos dados e mesma senha do app completo. */
+(function () {
+  var app = (new URLSearchParams(location.search).get("app") || "").toLowerCase();
+  if (app !== "orcamento" && app !== "recibo") return;
+  document.getElementById("app-manifest").href = "manifest-" + app + ".webmanifest";
+  document.getElementById("app-touch-icon").href = "img/icone-" + app + "-180.png";
+  document.title = app === "recibo" ? "Recibo" : "Orçamento";
+})();
+</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Source+Sans+3:wght@400;600;700&display=swap">
@@ -4067,7 +4079,7 @@ const codeNumber = (n) => { const m = String(n || "").match(/(\d+)\D*$/); return
 const byQuoteNumber = (a, b) => (appNumber(b.number) - appNumber(a.number)) || (codeNumber(b.number) - codeNumber(a.number)) || String(b.start || "").localeCompare(String(a.start || ""));
 
 // Versão do app, mostrada no fim do Início: ajuda a saber se o celular já abriu a versão nova
-const APP_VERSION = "94";
+const APP_VERSION = "95";
 $("home-ver").textContent = `Versão ${APP_VERSION}`;
 
 /* ---------- Cópia de segurança (07/10/2026: o Marcos abriu o app no celular e o cadastro tinha sumido) ----------
@@ -5961,7 +5973,30 @@ function enterApp() {
   let last = ""; try { last = sessionStorage.getItem("orc.view") || ""; } catch {}
   const st = navState();
   if (APP_VIEWS.includes(st.v)) show(st.v, "pop"); // recarregou: os passos do voltar continuam valendo
+  else if (openFromIcon()) {} // aberto por um ícone separado ou por um atalho (v95)
   else show(APP_VIEWS.includes(last) ? last : "home", "replace");
+}
+/* Ícones e atalhos (v95): ?app=orcamento|recibo (ícone separado) ou ?abrir=orcamento|recibo|demonstrativo (atalho de
+   segurar o dedo no ícone) abrem direto na lista da função; com &novo=1 abrem um novo em branco. O Início continua sendo
+   o primeiro passo, então o voltar do celular leva ao Início e depois sai, como sempre. Vale só na primeira abertura:
+   recarregar volta para a tela em que a pessoa estava. */
+let iconOpenDone = false;
+function openFromIcon() {
+  if (iconOpenDone) return false;
+  iconOpenDone = true;
+  const p = new URLSearchParams(location.search);
+  const what = (p.get("app") || p.get("abrir") || "").toLowerCase();
+  const fn = { orcamento: ["saved", "editor"], recibo: ["receipts", "receipt"], demonstrativo: ["statements", "statement"] }[what];
+  if (!fn) return false;
+  const novo = p.get("novo") === "1";
+  show("home", "replace");
+  show(novo ? fn[1] : fn[0]);
+  if (novo) {
+    const [draft, make, label] = what === "orcamento" ? [quoteDraft(), newQuote, "orçamento"] : what === "recibo" ? [receiptDraft(), newReceipt, "recibo"] : [stmDraft(), newStatement, "demonstrativo"];
+    if (draft) toast(`O ${label} que você não salvou continua aqui. Para começar outro, toque em + Novo ${label}.`);
+    else make();
+  }
+  return true;
 }
 // how: "push" (toque da pessoa, vira um passo do voltar), "pop" (veio do voltar), "replace" (abrir o app)
 function show(view, how = "push") {

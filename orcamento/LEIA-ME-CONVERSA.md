@@ -556,3 +556,17 @@ Veja "O que falta" no Panorama, no começo deste arquivo.
 - Marcos: "é importante ver o PDF antes de enviar". Botão Ver PDF ao lado de "Valor do recibo" (#rbar-view), igual ao do
   orçamento e do demonstrativo. Mostra a folha como está agora, sem salvar e sem gastar número; na folha dá para Fechar,
   Imprimir ou Enviar PDF (faz o mesmo que Enviar recibo). No celular fica na linha do valor, à direita. Teste: .testes/t94.js.
+
+### v95 (16/12/2026) - Ícones separados de Orçamento e Recibo + atalhos no ícone
+- Pedido do Marcos: "criar ícones de acesso separado pelo celular, tipo quero acessar só o recibo, ou só orçamento".
+- **Atalhos:** segurar o dedo no ícone do app mostra "Novo orçamento", "Novo recibo" e "Demonstrativo de pagamentos"
+  (manifest.webmanifest "shortcuts", URLs ./?abrir=orcamento&novo=1, ./?abrir=recibo&novo=1, ./?abrir=demonstrativo).
+  Dá para arrastar cada atalho para a tela como um ícone.
+- **Ícones separados:** abrir https://marcospaulo869.github.io/ta-na-mao/orcamento/?app=orcamento (ou ?app=recibo) no
+  Chrome e "Adicionar à tela inicial / Instalar app". O script no head troca o manifesto para manifest-orcamento ou
+  manifest-recibo (id próprio, ícone verde-azulado ou laranja com o selo e o nome, start_url ./?app=...).
+  Mesmo endereço = mesmos dados, mesma senha e mesma cópia de segurança.
+- openFromIcon(): ?app=/?abrir= abre a lista da função (Salvos, Recibos, Demonstrativos); &novo=1 abre um em branco,
+  mas se houver um não salvo ele continua aberto e aparece um aviso. O Início fica como primeiro passo do voltar.
+  Só na primeira abertura (recarregar volta para a tela em que estava). Se pedir a senha, abre a função depois de entrar.
+- Ícones em img/icone-orcamento-*.png, img/icone-recibo-*.png, img/icone-demonstrativo-96.png. Teste: .testes/t95.js.
