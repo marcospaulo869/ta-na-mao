@@ -1,11 +1,11 @@
 {
-  "id": "./?app=recibo",
+  "id": "ta-na-mao/icone-recibo/",
   "name": "Recibo - Madeira Forte",
   "short_name": "Recibo",
   "description": "Abre direto no Recibo. Usa os mesmos dados do app Orçamento e Recibo.",
   "lang": "pt-BR",
-  "start_url": "./?app=recibo",
-  "scope": "./",
+  "start_url": "../icone-recibo/",
+  "scope": "../icone-recibo/",
   "display": "standalone",
   "background_color": "#FFFFFF",
   "theme_color": "#D9781F",
@@ -38,7 +38,7 @@
   "shortcuts": [
     {
       "name": "Novo recibo",
-      "url": "./?app=recibo&novo=1",
+      "url": "../icone-recibo/?novo=1",
       "icons": [
         {
           "src": "img/icone-recibo-96.png",

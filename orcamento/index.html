@@ -7,12 +7,15 @@
 <link rel="icon" href="img/icone-selo-branco-32.png">
 <link rel="apple-touch-icon" href="img/icone-selo-branco-180.png" id="app-touch-icon">
 <script>
-/* Ícones separados (v95): o link ?app=orcamento ou ?app=recibo usa o manifesto do ícone só daquela função, então
-   "Adicionar à tela inicial" instala um ícone próprio (verde-azulado ou laranja) que abre direto nela. Mesmo endereço,
-   mesmos dados e mesma senha do app completo. */
+/* Ícones separados (v95, v96): o ícone só do Orçamento e o só do Recibo ficam nas pastas /icone-orcamento/ e
+   /icone-recibo/ (fora da pasta orcamento/), porque o Chrome do Android dizia "já instalado" com tudo na mesma pasta.
+   Essas pastas carregam este mesmo app (mesmos dados e mesma senha) e aqui ele troca o manifesto. O link antigo
+   ?app=orcamento|recibo leva para a pasta nova. */
+window.ICON_APP = (location.pathname.match(/\/icone-(orcamento|recibo)\//) || [])[1] || "";
 (function () {
-  var app = (new URLSearchParams(location.search).get("app") || "").toLowerCase();
-  if (app !== "orcamento" && app !== "recibo") return;
+  var q = new URLSearchParams(location.search), old = (q.get("app") || "").toLowerCase();
+  if (!window.ICON_APP && (old === "orcamento" || old === "recibo")) { location.replace("../icone-" + old + "/" + (q.get("novo") === "1" ? "?novo=1" : "")); return; }
+  var app = window.ICON_APP; if (!app) return;
   document.getElementById("app-manifest").href = "manifest-" + app + ".webmanifest";
   document.getElementById("app-touch-icon").href = "img/icone-" + app + "-180.png";
   document.title = app === "recibo" ? "Recibo" : "Orçamento";
@@ -4079,7 +4082,7 @@ const codeNumber = (n) => { const m = String(n || "").match(/(\d+)\D*$/); return
 const byQuoteNumber = (a, b) => (appNumber(b.number) - appNumber(a.number)) || (codeNumber(b.number) - codeNumber(a.number)) || String(b.start || "").localeCompare(String(a.start || ""));
 
 // Versão do app, mostrada no fim do Início: ajuda a saber se o celular já abriu a versão nova
-const APP_VERSION = "95";
+const APP_VERSION = "96";
 $("home-ver").textContent = `Versão ${APP_VERSION}`;
 
 /* ---------- Cópia de segurança (07/10/2026: o Marcos abriu o app no celular e o cadastro tinha sumido) ----------
@@ -5976,7 +5979,7 @@ function enterApp() {
   else if (openFromIcon()) {} // aberto por um ícone separado ou por um atalho (v95)
   else show(APP_VIEWS.includes(last) ? last : "home", "replace");
 }
-/* Ícones e atalhos (v95): ?app=orcamento|recibo (ícone separado) ou ?abrir=orcamento|recibo|demonstrativo (atalho de
+/* Ícones e atalhos (v95): pasta /icone-orcamento/ ou /icone-recibo/ (ícone separado) ou ?abrir=orcamento|recibo|demonstrativo (atalho de
    segurar o dedo no ícone) abrem direto na lista da função; com &novo=1 abrem um novo em branco. O Início continua sendo
    o primeiro passo, então o voltar do celular leva ao Início e depois sai, como sempre. Vale só na primeira abertura:
    recarregar volta para a tela em que a pessoa estava. */
@@ -5985,7 +5988,7 @@ function openFromIcon() {
   if (iconOpenDone) return false;
   iconOpenDone = true;
   const p = new URLSearchParams(location.search);
-  const what = (p.get("app") || p.get("abrir") || "").toLowerCase();
+  const what = (window.ICON_APP || p.get("abrir") || "").toLowerCase();
   const fn = { orcamento: ["saved", "editor"], recibo: ["receipts", "receipt"], demonstrativo: ["statements", "statement"] }[what];
   if (!fn) return false;
   const novo = p.get("novo") === "1";

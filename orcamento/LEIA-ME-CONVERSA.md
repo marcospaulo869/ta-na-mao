@@ -570,3 +570,13 @@ Veja "O que falta" no Panorama, no começo deste arquivo.
   mas se houver um não salvo ele continua aberto e aparece um aviso. O Início fica como primeiro passo do voltar.
   Só na primeira abertura (recarregar volta para a tela em que estava). Se pedir a senha, abre a função depois de entrar.
 - Ícones em img/icone-orcamento-*.png, img/icone-recibo-*.png, img/icone-demonstrativo-96.png. Teste: .testes/t95.js.
+
+### v96 (16/12/2026) - Ícones separados em pastas próprias
+- Marcos: o Chrome não quis instalar o segundo ícone, "diz que já está instalado". Com tudo na pasta orcamento/ o
+  Chrome do Android acha que é o mesmo app já instalado.
+- Agora cada ícone tem a sua pasta, fora de orcamento/: https://marcospaulo869.github.io/ta-na-mao/icone-orcamento/ e
+  https://marcospaulo869.github.io/ta-na-mao/icone-recibo/ . A página da pasta carrega o mesmo orcamento/index.html
+  (fetch + document.write com <base href="../orcamento/">), então é o mesmo app, mesmos dados e mesma senha, e nada
+  precisa ser copiado quando o app muda. window.ICON_APP vem da pasta e troca o manifesto (scope e id da pasta).
+- O link antigo ?app=orcamento|recibo leva para a pasta nova. Atalhos de segurar o dedo continuam iguais.
+  Teste: .testes/t96.js (precisa de servidor http: python3 -m http.server na pasta acima de ta-na-mao).

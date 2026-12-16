@@ -1,11 +1,11 @@
 {
-  "id": "./?app=orcamento",
+  "id": "ta-na-mao/icone-orcamento/",
   "name": "Orçamento - Madeira Forte",
   "short_name": "Orçamento",
   "description": "Abre direto no Orçamento. Usa os mesmos dados do app Orçamento e Recibo.",
   "lang": "pt-BR",
-  "start_url": "./?app=orcamento",
-  "scope": "./",
+  "start_url": "../icone-orcamento/",
+  "scope": "../icone-orcamento/",
   "display": "standalone",
   "background_color": "#FFFFFF",
   "theme_color": "#1C5A63",
@@ -38,7 +38,7 @@
   "shortcuts": [
     {
       "name": "Novo orçamento",
-      "url": "./?app=orcamento&novo=1",
+      "url": "../icone-orcamento/?novo=1",
       "icons": [
         {
           "src": "img/icone-orcamento-96.png",
