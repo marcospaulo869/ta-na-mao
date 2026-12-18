@@ -556,3 +556,40 @@ Veja "O que falta" no Panorama, no começo deste arquivo.
 - Marcos: "é importante ver o PDF antes de enviar". Botão Ver PDF ao lado de "Valor do recibo" (#rbar-view), igual ao do
   orçamento e do demonstrativo. Mostra a folha como está agora, sem salvar e sem gastar número; na folha dá para Fechar,
   Imprimir ou Enviar PDF (faz o mesmo que Enviar recibo). No celular fica na linha do valor, à direita. Teste: .testes/t94.js.
+
+### v95 (16/12/2026) - Ícones separados de Orçamento e Recibo + atalhos no ícone
+- Pedido do Marcos: "criar ícones de acesso separado pelo celular, tipo quero acessar só o recibo, ou só orçamento".
+- **Atalhos:** segurar o dedo no ícone do app mostra "Novo orçamento", "Novo recibo" e "Demonstrativo de pagamentos"
+  (manifest.webmanifest "shortcuts", URLs ./?abrir=orcamento&novo=1, ./?abrir=recibo&novo=1, ./?abrir=demonstrativo).
+  Dá para arrastar cada atalho para a tela como um ícone.
+- **Ícones separados:** abrir https://marcospaulo869.github.io/ta-na-mao/orcamento/?app=orcamento (ou ?app=recibo) no
+  Chrome e "Adicionar à tela inicial / Instalar app". O script no head troca o manifesto para manifest-orcamento ou
+  manifest-recibo (id próprio, ícone verde-azulado ou laranja com o selo e o nome, start_url ./?app=...).
+  Mesmo endereço = mesmos dados, mesma senha e mesma cópia de segurança.
+- openFromIcon(): ?app=/?abrir= abre a lista da função (Salvos, Recibos, Demonstrativos); &novo=1 abre um em branco,
+  mas se houver um não salvo ele continua aberto e aparece um aviso. O Início fica como primeiro passo do voltar.
+  Só na primeira abertura (recarregar volta para a tela em que estava). Se pedir a senha, abre a função depois de entrar.
+- Ícones em img/icone-orcamento-*.png, img/icone-recibo-*.png, img/icone-demonstrativo-96.png. Teste: .testes/t95.js.
+
+### v96 (16/12/2026) - Ícones separados em pastas próprias
+- Marcos: o Chrome não quis instalar o segundo ícone, "diz que já está instalado". Com tudo na pasta orcamento/ o
+  Chrome do Android acha que é o mesmo app já instalado.
+- Agora cada ícone tem a sua pasta, fora de orcamento/: https://marcospaulo869.github.io/ta-na-mao/icone-orcamento/ e
+  https://marcospaulo869.github.io/ta-na-mao/icone-recibo/ . A página da pasta carrega o mesmo orcamento/index.html
+  (fetch + document.write com <base href="../orcamento/">), então é o mesmo app, mesmos dados e mesma senha, e nada
+  precisa ser copiado quando o app muda. window.ICON_APP vem da pasta e troca o manifesto (scope e id da pasta).
+- O link antigo ?app=orcamento|recibo leva para a pasta nova. Atalhos de segurar o dedo continuam iguais.
+  Teste: .testes/t96.js (precisa de servidor http: python3 -m http.server na pasta acima de ta-na-mao).
+
+## v97 (18/12/2026) - Demonstrativo: materiais comprados fora em conta separada da mão de obra
+- Pedido do Marcos: lançar "materiais comprados fora" (vidros, espelhos...) sem descontar do saldo da mão de obra, com
+  etapas: valor do projeto, material da loja (Compensados Pereira, nome editável), compras em outras lojas ao longo da obra.
+- "Valor do projeto": Mão de obra, Material na loja, Loja do material (contract.store), Comprar fora previsto
+  (contract.outside; contract.material continua sendo a soma loja + fora).
+- Novo tipo de lançamento "Materiais comprados fora" (botão verde "+ Materiais comprados fora"), com campo Loja (l.store).
+  Ele e o "Crédito na loja" ficam sempre "Referente a: Material" (campo travado).
+- Resumo: Material na loja / Materiais comprados fora / Total de material (previsto, comprado/pago, falta comprar ou
+  comprado além do previsto); Mão de obra (contratado, pago, saldo da mão de obra); extras; Total do projeto (sem saldo
+  misturado). "Saldo a receber" (barra, PDF, mensagem) = só mão de obra + materiais extras; linha à parte diz o material.
+- Lançamentos "Mão de obra + material" (recibo do valor total) são divididos na proporção do contratado.
+- Teste: .testes/t97.js.

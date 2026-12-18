@@ -3,9 +3,24 @@
 <meta charset="utf-8">
 <title>Orçamento e Recibo</title>
 <meta name="theme-color" content="#1C5A63">
-<link rel="manifest" href="manifest.webmanifest">
+<link rel="manifest" href="manifest.webmanifest" id="app-manifest">
 <link rel="icon" href="img/icone-selo-branco-32.png">
-<link rel="apple-touch-icon" href="img/icone-selo-branco-180.png">
+<link rel="apple-touch-icon" href="img/icone-selo-branco-180.png" id="app-touch-icon">
+<script>
+/* Ícones separados (v95, v96): o ícone só do Orçamento e o só do Recibo ficam nas pastas /icone-orcamento/ e
+   /icone-recibo/ (fora da pasta orcamento/), porque o Chrome do Android dizia "já instalado" com tudo na mesma pasta.
+   Essas pastas carregam este mesmo app (mesmos dados e mesma senha) e aqui ele troca o manifesto. O link antigo
+   ?app=orcamento|recibo leva para a pasta nova. */
+window.ICON_APP = (location.pathname.match(/\/icone-(orcamento|recibo)\//) || [])[1] || "";
+(function () {
+  var q = new URLSearchParams(location.search), old = (q.get("app") || "").toLowerCase();
+  if (!window.ICON_APP && (old === "orcamento" || old === "recibo")) { location.replace("../icone-" + old + "/" + (q.get("novo") === "1" ? "?novo=1" : "")); return; }
+  var app = window.ICON_APP; if (!app) return;
+  document.getElementById("app-manifest").href = "manifest-" + app + ".webmanifest";
+  document.getElementById("app-touch-icon").href = "img/icone-" + app + "-180.png";
+  document.title = app === "recibo" ? "Recibo" : "Orçamento";
+})();
+</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Source+Sans+3:wght@400;600;700&display=swap">
@@ -550,6 +565,13 @@ body.pv-open { overflow: hidden; }
 .plines:empty { display: none; }
 .pline { border: 1px solid var(--line); border-left: 4px solid var(--pay); border-radius: 10px; padding: 8px 12px 12px; display: grid; gap: 6px; background: var(--surface); }
 .pline.credito { border-left-color: var(--warm); }
+.pline.fora { border-left-color: var(--out); }
+.btn.fora { border-color: var(--out); color: var(--out); font-weight: 700; }
+.pline .pg .f-store { grid-column: 1 / -1; }
+.pline .pg .f-store[hidden] { display: none; }
+.pline select:disabled { opacity: 0.75; }
+.sdemo tr.ms td { font-weight: 700; }
+.smat { margin-top: 8px; font-size: 0.92rem; font-weight: 700; color: var(--muted); }
 .pline.extra { border-left-color: var(--accent); }
 .xpaste { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: stretch; }
 .xpaste .xp-zone { min-height: 48px; border: 2px dashed var(--accent); border-radius: 10px; padding: 12px; color: var(--muted); font-size: 0.92rem; line-height: 1.3; background: var(--accent-soft); outline: none; overflow: hidden; max-height: 96px; -webkit-user-select: text; user-select: text; }
@@ -574,7 +596,7 @@ body.pv-open { overflow: hidden; }
 @media (min-width: 640px) {
   .pline .pg { grid-template-columns: 150px minmax(0, 1fr) minmax(0, 1fr) 150px; }
   .pline .f-kind { order: 1; } .pline .f-on { order: 2; } .pline .f-val { order: 3; } .pline .pg .f-pay { order: 4; grid-column: span 2; }
-  .pline .f-n { order: 5; } .pline .f-rate { order: 6; } .pline .pjuros { order: 7; } .pline .pg .wide.f-desc { order: 8; }
+  .pline .f-n { order: 5; } .pline .f-rate { order: 6; } .pline .pjuros { order: 7; } .pline .pg .f-store { order: 8; grid-column: span 2; } .pline .pg .wide.f-desc { order: 9; }
 }
 .s-add { display: flex; flex-wrap: wrap; gap: 8px; }
 .s-add .btn { flex: 1 1 140px; min-height: 48px; }
@@ -591,6 +613,7 @@ body.pv-open { overflow: hidden; }
 .sfinal b { font-family: var(--font-display); font-size: 1.35rem; color: var(--pay); font-variant-numeric: tabular-nums; }
 .sfinal.open { background: var(--warm-soft); } .sfinal.open b { color: var(--warm); }
 .sfinal small { flex-basis: 100%; font-weight: 500; color: var(--muted); }
+.sfinal small.of { flex-basis: auto; font-size: 0.85rem; }
 .pill.pay { background: var(--pay-soft); color: var(--pay); }
 .bar .total.pay { color: var(--pay); }
 @media (max-width: 640px) {
@@ -996,12 +1019,18 @@ body.pv-open { overflow: hidden; }
       </div>
     </section>
     <section class="card">
-      <h2>Valor contratado</h2>
+      <h2>Valor do projeto</h2>
       <p class="hint" id="s-c-hint">Quanto foi combinado com o cliente. Com um orçamento escolhido, vem dele.</p>
       <div class="grid2 pair">
         <div class="field"><label for="s-c-labor">Mão de obra (R$)</label><input id="s-c-labor" class="num" inputmode="decimal" placeholder="0,00"></div>
-        <div class="field"><label for="s-c-mat">Material (R$)</label><input id="s-c-mat" class="num" inputmode="decimal" placeholder="0,00"></div>
+        <div class="field"><label for="s-c-mat">Material na loja (R$)</label><input id="s-c-mat" class="num" inputmode="decimal" placeholder="0,00"></div>
       </div>
+      <div class="grid2 pair s-cmat2">
+        <div class="field"><label for="s-c-store">Loja do material</label><input id="s-c-store" list="s-stores" autocomplete="off" data-fix="name" autocapitalize="words" placeholder="Compensados Pereira"></div>
+        <div class="field"><label for="s-c-out">Comprar fora, previsto (R$)</label><input id="s-c-out" class="num" inputmode="decimal" placeholder="0,00"></div>
+      </div>
+      <datalist id="s-stores"></datalist>
+      <p class="hint">Material e mão de obra têm contas separadas: o que o cliente paga ou compra de material nunca desconta do saldo da mão de obra.</p>
       <div class="s-disc">
         <div class="field"><label for="s-c-disc" id="s-c-disc-l">Desconto por indicação (R$)</label><input id="s-c-disc" class="num" inputmode="decimal" placeholder="0,00"></div>
         <div class="dtype" role="group" aria-labelledby="s-c-disc-mode-l">
@@ -1023,16 +1052,17 @@ body.pv-open { overflow: hidden; }
       </div>
       <div class="s-ctot" id="s-c-gross" hidden><span>Valor sem desconto</span><b id="s-c-gross-v">R$ 0,00</b></div>
       <div class="s-ctot s-cdisc" id="s-c-discrow" hidden><span id="s-c-disc-t">Desconto por indicação</span><b id="s-c-disc-v">R$ 0,00</b></div>
-      <div class="s-ctot" id="s-c-totrow"><span>Total contratado</span><b id="s-c-total">R$ 0,00</b></div>
+      <div class="s-ctot" id="s-c-totrow"><span>Valor total do projeto</span><b id="s-c-total">R$ 0,00</b></div>
       <button class="btn small" id="s-c-auto" type="button" hidden>Voltar aos valores do orçamento</button>
     </section>
     <section class="card">
       <div class="row" style="justify-content:space-between"><h2>Pagamentos e créditos</h2><span class="hint" id="s-count"></span></div>
-      <p class="hint">Cada valor pago ou lançado durante a negociação. Em "Referente a" diga se foi da mão de obra ou do material.</p>
+      <p class="hint">Cada valor pago ou lançado durante a obra. Pagamento da mão de obra baixa o saldo da mão de obra. Crédito na loja e materiais comprados fora (vidros, espelhos, etc.) entram só na conta do material.</p>
       <div class="plines" id="s-lines"></div>
       <div class="s-add">
         <button class="btn pay" id="s-add-pay" type="button">+ Pagamento</button>
         <button class="btn rec" id="s-add-credit" type="button">+ Crédito na loja</button>
+        <button class="btn fora" id="s-add-fora" type="button">+ Materiais comprados fora</button>
       </div>
       <button class="btn small" id="s-pull" type="button" hidden style="margin-top:8px">Puxar os recibos do orçamento</button>
       <p class="hint" id="s-pull-hint" hidden></p>
@@ -4067,7 +4097,7 @@ const codeNumber = (n) => { const m = String(n || "").match(/(\d+)\D*$/); return
 const byQuoteNumber = (a, b) => (appNumber(b.number) - appNumber(a.number)) || (codeNumber(b.number) - codeNumber(a.number)) || String(b.start || "").localeCompare(String(a.start || ""));
 
 // Versão do app, mostrada no fim do Início: ajuda a saber se o celular já abriu a versão nova
-const APP_VERSION = "94";
+const APP_VERSION = "97";
 $("home-ver").textContent = `Versão ${APP_VERSION}`;
 
 /* ---------- Cópia de segurança (07/10/2026: o Marcos abriu o app no celular e o cadastro tinha sumido) ----------
@@ -5111,7 +5141,24 @@ function renderReceipts() {
    - lançamentos: data, tipo (entrada, parcela, pagamento, saldo final, crédito na loja), referente a (mão de obra, material
      ou os dois), descrição e valor;
    - resumo: contratado, pago e saldo de cada parte e do total; "Saldo a receber", "Quitado" ou "Saldo a favor do cliente". */
-const S_KIND = { entrada: "Entrada", parcela: "Parcela", pagamento: "Pagamento", saldo: "Saldo final", credito: "Crédito na loja" };
+const S_KIND = { entrada: "Entrada", parcela: "Parcela", pagamento: "Pagamento", saldo: "Saldo final", credito: "Crédito na loja", fora: "Materiais comprados fora" };
+// Contas separadas (pedido do Marcos, 18/12/2026, v97): material e mão de obra não se misturam. "Crédito na loja" e
+// "Materiais comprados fora" (vidros, espelhos... em outra loja, l.store editável) são sempre de material e nunca baixam o
+// saldo da mão de obra. contract.material = material na loja (contract.store, ex. Compensados Pereira) + contract.outside
+// (comprar fora previsto). O saldo a receber é só mão de obra + materiais extras; o material mostra quanto falta comprar.
+const STM_STORE = "Compensados Pereira";
+const isMatKind = (k) => k === "credito" || k === "fora";
+const lineOn = (l) => (isMatKind(l.kind) ? "material" : S_ON[l.on] ? l.on : "labor");
+const stmOut = (c) => Math.min(Math.max(0, cents(parseNum(c && c.outside))), cents(parseNum(c && c.material)));
+const stmStoreOf = (c) => ((c && c.store) || "").trim();
+function stmStores() {
+  const set = new Set([STM_STORE]);
+  for (const s of [...statements, statement]) if (s) {
+    if (stmStoreOf(s.contract)) set.add(stmStoreOf(s.contract));
+    for (const l of s.lines || []) if ((l.store || "").trim()) set.add(l.store.trim());
+  }
+  return [...set];
+}
 const S_ON = { labor: "Mão de obra", material: "Material", both: "Mão de obra + material", extra: "Materiais extras" };
 // Materiais extras (pedido do Marcos, 26/11/2026, v91): material que faltou e ele comprou na fabricação; apresenta a nota no fim
 // e o cliente reembolsa. s.extras [{id, date, nf, desc, value}] somam no contratado e no saldo; o pagamento disso é on "extra".
@@ -5152,26 +5199,37 @@ function stmDisc(c) {
 }
 const stmDiscLabel = (D) => `Desconto por indicação (${fmtPct(Math.round(D.pct * 100) / 100)}% ${S_DISC_OF[D.on]})`;
 function stmSum(s) {
-  const lines = stmLines(s), by = (on) => cents(lines.filter((l) => (S_ON[l.on] ? l.on : "labor") === on).reduce((a, l) => a + parseNum(l.value), 0));
+  const lines = stmLines(s), sum = (f) => cents(lines.filter(f).reduce((a, l) => a + parseNum(l.value), 0));
   const D = stmDisc(s.contract), cl = D.nl, cm = D.nm, extras = stmExtras(s), ce = cents(extras.reduce((a, x) => a + parseNum(x.value), 0));
   const base = cents(cl + cm), contract = cents(base + ce);
-  const pl = by("labor"), pm = by("material"), pb = by("both"), pe = by("extra"), paid = cents(pl + pm + pb + pe);
+  // material previsto: na loja (cs) e comprar fora (co); com desconto no material, cada parte perde na proporção
+  const outG = stmOut(s.contract), co = D.cm > 0 ? cents(cm * outG / D.cm) : 0, cs = cents(cm - co);
+  const pl = sum((l) => lineOn(l) === "labor"), pb = sum((l) => lineOn(l) === "both"), pe = sum((l) => lineOn(l) === "extra");
+  const pf = sum((l) => l.kind === "fora"), pmS = sum((l) => lineOn(l) === "material" && l.kind !== "fora");
+  // "mão de obra + material" (recibo do valor total): divide na proporção do contratado
+  const pbL = cl + cm > 0 ? cents(pb * cl / (cl + cm)) : pb, pbM = cents(pb - pbL);
+  const ps = cents(pmS + pbM), pm = cents(ps + pf), plT = cents(pl + pbL), paid = cents(pl + pmS + pf + pb + pe);
+  const sl = cents(cl - plT), sm = cents(cm - pm), se = cents(ce - pe), owed = cents(sl + se), over = Math.max(0, cents(pm - cm));
   const dates = lines.map((l) => l.date).filter(Boolean).sort();
-  // saldo do material que é dos itens "Comprar fora" do orçamento (pedido do Marcos, v85): a linha do saldo diz "materiais comprados fora"
-  const q = s.quoteId && quotes.find((x) => x.id === s.quoteId);
-  const outside = s.contract && typeof s.contract.outside === "number" ? s.contract.outside : q ? cents(calc(q).outside) : 0;
-  const sm = cents(cm - pm), smOut = sm > 0.004; // v86: sempre que falta material (pedido do Marcos)
-  return { lines, D, gross: cents(D.cl + D.cm), cl, cm, base, extras, ce, pe, contract, pl, pm, pb, paid, saldo: cents(contract - paid), from: dates[0] || "", to: dates[dates.length - 1] || "", outside, smOut };
+  return { lines, D, gross: cents(D.cl + D.cm), cl, cm, cs, co, base, extras, ce, pe, contract, pl, pb, pbL, pbM, plT, pf, ps, pm, paid,
+    sl, sm, se, owed, over, now: cents(contract + over), saldo: owed, store: stmStoreOf(s.contract), from: dates[0] || "", to: dates[dates.length - 1] || "" };
 }
 // situação final: a receber, quitado ou a favor do cliente (sem valor contratado, mostra só o total pago)
-const stmFinal = (S) => !(S.contract > 0) ? { cls: "", label: "Total pago", value: S.paid }
-  : S.saldo > 0.004 ? { cls: "open", label: "Saldo a receber", value: S.saldo }
-  : S.saldo < -0.004 ? { cls: "", label: "Saldo a favor do cliente", value: -S.saldo }
-  : { cls: "", label: "Quitado", value: 0, note: "Não há saldo a pagar." };
+// v97: o saldo é só da mão de obra (+ materiais extras); o material vem à parte (mat), porque o cliente paga direto na loja
+const stmMat = (S) => !(S.cm > 0 || S.pm > 0) ? "" : S.sm > 0.004 ? `Material: falta comprar ${money(S.sm)} (pago pelo cliente direto na loja).`
+  : S.sm < -0.004 ? `Material: comprado ${money(-S.sm)} além do previsto (não entra no saldo da mão de obra).` : "Material: todo comprado.";
+const stmFinal = (S) => {
+  const mat = stmMat(S);
+  if (!(S.cl > 0 || S.ce > 0 || S.pl > 0 || S.pb > 0 || S.pe > 0)) return { cls: "", label: S.pm > 0 ? "Total de material comprado" : "Total pago", value: S.pm > 0 ? S.pm : S.paid, mat };
+  const of = S.ce > 0 || S.pe > 0 ? "mão de obra + extras" : "mão de obra";
+  return S.owed > 0.004 ? { cls: "open", label: "Saldo a receber", of, value: S.owed, mat }
+    : S.owed < -0.004 ? { cls: "", label: "Saldo a favor do cliente", of, value: -S.owed, mat }
+    : { cls: "", label: "Quitado", of, value: 0, note: `Não há saldo de ${of} a pagar.`, mat };
+};
 // do orçamento: mão de obra e material (com os comprados fora) sem o desconto, e o desconto por indicação dele
-const stmContractOf = (q) => {
+const stmContractOf = (q, store) => {
   const t = calc(q), on = t.type === "materials" ? "material" : t.type === "labor" ? "labor" : "total";
-  const c = { labor: cents(t.labor), material: cents(t.materials + t.outside), discMode: t.mode === "value" ? "value" : "pct", discount: cents(t.discount || 0), discOn: on };
+  const c = { labor: cents(t.labor), material: cents(t.materials + t.outside), discMode: t.mode === "value" ? "value" : "pct", discount: cents(t.discount || 0), discOn: on, store: store || STM_STORE };
   const base = stmDisc({ ...c, discMode: "value", discount: 0 }).base; // a % fica sobre a base daqui (o material inclui os comprados fora)
   c.discPct = base > 0 ? Math.round(c.discount / base * 10000) / 100 : 0;
   c.outside = cents(t.outside);
@@ -5192,7 +5250,7 @@ function linkStmQuote(q) {
   if (s.quoteId !== q.id) s.lines = s.lines.filter((l) => !l.rid || receipts.some((r) => r.id === l.rid && r.quoteId === q.id));
   s.quoteId = q.id; s.quoteNumber = q.number;
   s.client = { name: c.name || "", doc: c.doc || "", phone: c.phone || "", email: c.email || "", address: c.address || "" };
-  s.contract = stmContractOf(q); s.contractAuto = true;
+  s.contract = stmContractOf(q, stmStoreOf(s.contract)); s.contractAuto = true;
   if (!s.serv) s.serv = (receipts.filter((r) => r.quoteId === q.id && r.serv).sort((a, b) => (b.updated || "").localeCompare(a.updated || ""))[0] || {}).serv || "";
   const n = pullStmReceipts();
   renderStatement();
@@ -5244,7 +5302,10 @@ function renderStmQuotes() {
 }
 function renderStmContract() {
   const s = statement, c = s.contract;
-  for (const [id, k] of [["s-c-labor", "labor"], ["s-c-mat", "material"]]) if (document.activeElement !== $(id)) $(id).value = parseNum(c[k]) ? priceIn(parseNum(c[k])) : "";
+  const outG = stmOut(c), vals = { "s-c-labor": parseNum(c.labor), "s-c-mat": cents(parseNum(c.material) - outG), "s-c-out": outG };
+  for (const id in vals) if (document.activeElement !== $(id)) $(id).value = vals[id] ? priceIn(vals[id]) : "";
+  if (document.activeElement !== $("s-c-store")) $("s-c-store").value = c.store || "";
+  $("s-stores").replaceChildren(...stmStores().map((x) => { const o = document.createElement("option"); o.value = x; return o; }));
   const D = stmDisc(c), pctMode = c.discMode === "pct";
   $("s-c-disc-l").textContent = `Desconto por indicação (${pctMode ? "%" : "R$"})`;
   $("s-c-disc").placeholder = pctMode ? "0" : "0,00";
@@ -5275,14 +5336,14 @@ function renderStmPull() {
   $("s-pull-hint").textContent = all ? (all === 1 ? "O recibo deste orçamento já está na lista." : `Os ${all} recibos deste orçamento já estão na lista.`) : "Este orçamento ainda não tem recibo no app.";
 }
 const opts = (map, v) => Object.entries(map).map(([k, t]) => `<option value="${k}"${k === v ? " selected" : ""}>${t}</option>`).join("");
-const STM_PH = { credito: "Ex.: crédito lançado na Compensados Pereira, ref. escritório", entrada: "Ex.: entrada da mão de obra (Pix)", parcela: "Ex.: 2ª parcela da mão de obra", pagamento: "Ex.: pagamento das ferragens compradas fora", saldo: "Ex.: saldo final na entrega" };
+const STM_PH = { fora: "Ex.: vidros e espelhos", credito: "Ex.: crédito lançado na Compensados Pereira, ref. escritório", entrada: "Ex.: entrada da mão de obra (Pix)", parcela: "Ex.: 2ª parcela da mão de obra", pagamento: "Ex.: pagamento das ferragens compradas fora", saldo: "Ex.: saldo final na entrega" };
 function renderStmLines() {
   const box = $("s-lines"); box.textContent = "";
   const n = statement.lines.length;
   $("s-count").textContent = n ? (n === 1 ? "1 lançamento" : `${n} lançamentos`) : "";
   statement.lines.forEach((l, i) => {
     const el = document.createElement("div"), p = `sl${i}-`;
-    el.className = "pline" + (l.kind === "credito" ? " credito" : "");
+    el.className = "pline" + (isMatKind(l.kind) ? " " + l.kind : "");
     el.innerHTML = `<div class="ph"><b>${i + 1}</b><span class="rtag"></span><button class="btn small rm" type="button" aria-label="Tirar o lançamento ${i + 1}">×</button></div>
       <div class="pg">
         <div class="field f-date"><label for="${p}date">Data</label><input type="date" id="${p}date" data-k="date"></div>
@@ -5293,19 +5354,32 @@ function renderStmLines() {
         <div class="field f-n"><label for="${p}n">Parcelas</label><input id="${p}n" class="num" inputmode="numeric" placeholder="Ex.: 10" data-k="n"></div>
         <div class="field f-rate"><label for="${p}rate">Taxa e juros (%)</label><input id="${p}rate" class="num" inputmode="decimal" placeholder="0" data-k="rate"></div>
         <div class="pjuros" aria-live="polite"></div>
+        <div class="field f-store"><label for="${p}store">Loja</label><input id="${p}store" data-k="store" list="s-stores" autocomplete="off" data-fix="name" autocapitalize="words"></div>
         <div class="field wide f-desc"><label for="${p}desc">Descrição</label><input id="${p}desc" data-k="desc" data-fix="text" autocomplete="off" autocapitalize="sentences" autocorrect="on" spellcheck="true"></div>
       </div>`;
     el.querySelector(".rtag").textContent = l.rid ? "veio do recibo" : "";
     const f = (k) => el.querySelector(`[data-k="${k}"]`);
     f("date").value = l.date || ""; f("value").value = parseNum(l.value) ? priceIn(parseNum(l.value)) : ""; f("desc").value = l.desc || "";
     f("desc").placeholder = STM_PH[l.kind] || "";
+    // crédito na loja e materiais comprados fora: sempre material (não baixam a mão de obra) e com o nome da loja (v97)
+    const showStore = () => {
+      const m = isMatKind(l.kind);
+      f("store").parentElement.hidden = !m; f("on").disabled = m;
+      if (m) { l.on = "material"; f("on").value = "material"; }
+      f("store").placeholder = l.kind === "fora" ? "Ex.: Vidraçaria Central" : stmStoreOf(statement.contract) || STM_STORE;
+      f("store").value = l.store || "";
+    };
+    showStore();
+    f("store").oninput = (e) => { l.store = e.target.value; };
     f("date").onchange = (e) => { l.date = e.target.value; renderStmSum(); };
     f("value").oninput = (e) => { l.value = parseNum(e.target.value); renderStmSum(); };
     f("value").onblur = (e) => { if (parseNum(e.target.value)) e.target.value = priceIn(parseNum(e.target.value)); };
     f("desc").oninput = (e) => { l.desc = e.target.value; };
     f("kind").onchange = (e) => {
-      l.kind = e.target.value; el.classList.toggle("credito", l.kind === "credito"); f("desc").placeholder = STM_PH[l.kind] || "";
-      if (l.kind === "credito" && l.on === "labor") { l.on = "material"; f("on").value = "material"; } // crédito na loja é de material
+      const was = l.kind; l.kind = e.target.value; el.classList.toggle("credito", l.kind === "credito"); el.classList.toggle("fora", l.kind === "fora"); f("desc").placeholder = STM_PH[l.kind] || "";
+      if (isMatKind(was) && !isMatKind(l.kind)) { l.on = "labor"; f("on").value = "labor"; }
+      if (l.kind === "credito" && !(l.store || "").trim()) l.store = stmStoreOf(statement.contract) || STM_STORE;
+      showStore();
       renderStmSum();
     };
     f("on").onchange = (e) => { l.on = e.target.value; renderStmSum(); };
@@ -5450,28 +5524,36 @@ $("s-add-extra").onclick = () => {
   if (el) el.scrollIntoView({ block: "center", behavior: "smooth" });
 };
 $("s-add-pay").onclick = () => addStmLine({ kind: statement.lines.some((l) => l.kind !== "credito") ? "parcela" : "entrada", on: "labor" }, "value");
-$("s-add-credit").onclick = () => addStmLine({ kind: "credito", on: "material", desc: "Crédito lançado na " }, "desc");
+$("s-add-credit").onclick = () => addStmLine({ kind: "credito", on: "material", store: stmStoreOf(statement.contract) || STM_STORE, desc: "Crédito lançado na loja" }, "value");
+$("s-add-fora").onclick = () => addStmLine({ kind: "fora", on: "material", store: "", pay: "", desc: "" }, "desc");
 $("s-pull").onclick = () => { const n = pullStmReceipts(); renderStmLines(); renderStmSum(); renderStmPull(); toast(n === 1 ? "1 recibo entrou na lista" : `${n} recibos entraram na lista`); };
 
 // Linhas do Resumo, na ordem pedida pelo Marcos (v88): 1 Total de material, 2 Materiais comprados fora, 3 Total mão de obra,
 // 4 Total mão de obra com desconto, 5 Desconto na mão de obra por indicação, 6 Saldo materiais comprados fora; depois o Total.
 // Cada linha: l (texto), c (contratado), p (pago), s (saldo); red = desconto; bold = total. Valores ausentes ficam em branco.
 function stmRows(S) {
-  const R = [], split = !S.pb, D = S.D, discOnLabor = D.on === "labor";
+  // v97 (Marcos, 18/12/2026): contas separadas. Material: na loja, comprados fora e o total (previsto, comprado, falta);
+  // mão de obra: total, desconto, com desconto, pago e saldo; extras; e o total do projeto, sem saldo misturado.
+  const R = [], D = S.D, discOnLabor = D.on === "labor";
   const discRow = () => ({ l: discOnLabor ? `Desconto na mão de obra por indicação (${fmtPct(Math.round(D.pct * 100) / 100)}%)` : stmDiscLabel(D), c: -D.d, red: true });
-  if (S.cm || S.pm) R.push({ l: D.d && D.on !== "labor" ? "Total de material (com desconto)" : "Total de material", c: S.cm, p: S.pm });
-  if (S.outside > 0) R.push({ l: "Materiais comprados fora", c: S.outside });
-  if (D.d && D.on === "material") R.push(discRow());
-  if (S.cl || S.pl) {
-    const ls = split ? cents(S.cl - S.pl) : undefined;
-    if (D.d && D.on !== "material") R.push({ l: "Total mão de obra", c: D.cl }, discRow(), { l: "Total mão de obra com desconto", c: S.cl, p: S.pl, s: ls }); // v89: desconto entre os dois (pedido do Marcos)
-    else R.push({ l: "Total mão de obra", c: S.cl, p: S.pl, s: ls });
+  const mat = { c: "Previsto", p: "Comprado / pago", s: "Falta comprar" };
+  if (S.cm || S.pm) {
+    const parts = [];
+    if (S.cs || S.ps) parts.push({ l: `Material na loja${S.store ? " " + S.store : ""}`, c: S.cs, p: S.ps, s: cents(S.cs - S.ps), k: mat });
+    if (S.co || S.pf) parts.push({ l: "Materiais comprados fora", c: S.co, p: S.pf, s: cents(S.co - S.pf), k: mat });
+    R.push(...parts);
+    if (D.d && D.on === "material") R.push(discRow());
+    if (parts.length > 1 || (D.d && D.on === "material")) R.push({ l: D.d && D.on !== "labor" ? "Total de material (com desconto)" : "Total de material", c: S.cm, p: S.pm, s: S.sm, k: mat, ms: true });
+  }
+  const lab = { c: "Contratado", p: "Pago", s: "Saldo da mão de obra" };
+  if (S.cl || S.plT) {
+    if (D.d && D.on !== "material") R.push({ l: "Total mão de obra", c: D.cl }, discRow(), { l: "Total mão de obra com desconto", c: S.cl, p: S.plT, s: S.sl, k: lab, ms: true }); // v89: desconto entre os dois
+    else R.push({ l: "Total mão de obra", c: S.cl, p: S.plT, s: S.sl, k: lab, ms: true });
   } else if (D.d && D.on !== "material") R.push(discRow());
-  if (S.pb) R.push({ l: "Mão de obra + material", p: S.pb });
-  const sm = cents(S.cm - S.pm);
-  if (split && (S.cm || S.pm) && Math.abs(sm) > 0.004) R.push({ l: sm > 0 ? "Saldo materiais comprados fora" : "Saldo do material", s: sm });
-  if (S.ce || S.pe) R.push({ l: "Materiais extras (comprados por mim)", c: S.ce, p: S.pe, s: split ? cents(S.ce - S.pe) : undefined });
-  R.push({ l: "Total", c: S.contract, p: S.paid, s: S.saldo, bold: true });
+  if (S.pb) R.push({ l: "Pagamentos de mão de obra + material (divididos na proporção)", p: S.pb });
+  if (S.ce || S.pe) R.push({ l: "Materiais extras (comprados por mim)", c: S.ce, p: S.pe, s: S.se, k: { c: "Valor", p: "Reembolsado", s: "Falta reembolsar" } });
+  R.push({ l: "Total do projeto", c: S.contract, p: S.paid, bold: true, k: { c: "Valor total do projeto", p: "Total pago e comprado" } });
+  if (S.over > 0.004) R.push({ l: "Total do projeto com o material além do previsto", c: S.now, bold: true });
   return R;
 }
 const stmMoney = (v) => (v < 0 ? "− " + money(-v) : money(v));
@@ -5481,19 +5563,25 @@ function renderStmSum() {
   let html = "<table>";
   if (S.contract > 0) {
     for (const r of stmRows(S)) {
-      const vals = [["Contratado", r.c], ["Pago", r.p], ["Saldo", r.s]].filter(([, v]) => typeof v === "number");
+      const K = r.k || { c: "Contratado", p: "Pago", s: "Saldo" };
+      const vals = [["c", r.c], ["p", r.p], ["s", r.s]].filter(([, v]) => typeof v === "number");
       const cls = r.red ? "disc" : r.bold ? "tt" : "";
       if (vals.length === 1) { html += `<tr${cls ? ` class="${cls}"` : ""}><td>${r.l}</td><td class="v">${stmMoney(vals[0][1])}</td></tr>`; continue; }
-      html += grp(r.l) + vals.map(([k, v]) => `<tr${cls ? ` class="${cls}"` : ""}><td>${r.bold ? (k === "Contratado" ? "Total contratado" : k === "Pago" ? "Total pago" : "Saldo") : k}</td><td class="v">${stmMoney(v)}</td></tr>`).join("");
+      html += grp(r.l) + vals.map(([k, v]) => {
+        const lb = k === "s" && K === r.k && K.s === "Falta comprar" && v < -0.004 ? "Comprado além do previsto" : K[k];
+        return `<tr${cls || (r.ms && k === "s") ? ` class="${cls || "ms"}"` : ""}><td>${lb}</td><td class="v">${stmMoney(k === "s" && lb === "Comprado além do previsto" ? -v : v)}</td></tr>`;
+      }).join("");
     }
   } else {
     if (S.pl) html += row("Pago de mão de obra", S.pl);
-    if (S.pm) html += row("Pago de material", S.pm);
+    if (S.ps) html += row("Material na loja", S.ps);
+    if (S.pf) html += row("Materiais comprados fora", S.pf);
     if (S.pb) html += row("Pago de mão de obra + material", S.pb);
   }
   html += "</table>";
-  html += `<div class="sfinal ${F.cls}"><span>${F.label}</span><b>${F.note ? "R$ 0,00" : money(F.value)}</b>${F.note ? `<small>${F.note}</small>` : ""}</div>`;
-  if (!S.lines.length) html += `<p class="dn">Nenhum pagamento lançado ainda. Toque em "+ Pagamento" ou "+ Crédito na loja".</p>`;
+  html += `<div class="sfinal ${F.cls}"><span>${F.label}${F.of ? ` <small class="of">(${F.of})</small>` : ""}</span><b>${F.note ? "R$ 0,00" : money(F.value)}</b>${F.note ? `<small>${F.note}</small>` : ""}</div>`;
+  if (F.mat) html += `<p class="smat">${F.mat}</p>`;
+  if (!S.lines.length) html += `<p class="dn">Nenhum pagamento lançado ainda. Toque em "+ Pagamento", "+ Crédito na loja" ou "+ Materiais comprados fora".</p>`;
   $("s-sum").innerHTML = html;
   $("s-c-total").textContent = money(S.base);
   $("s-x-totrow").hidden = !S.ce; $("s-x-total").textContent = money(S.ce);
@@ -5522,10 +5610,18 @@ $("s-date").onchange = (e) => { statement.date = e.target.value; };
 $("s-serv").oninput = (e) => { statement.serv = e.target.value; };
 $("s-note").oninput = (e) => { statement.note = e.target.value; };
 for (const k of ["name", "doc", "phone", "email", "address"]) $("s-" + k).oninput = (e) => { statement.client[k] = e.target.value; if (k === "phone") markOwnPhone("s-phone"); };
-for (const [id, k] of [["s-c-labor", "labor"], ["s-c-mat", "material"]]) {
-  $(id).oninput = (e) => { statement.contract[k] = parseNum(e.target.value); statement.contractAuto = false; renderStmContract(); renderStmSum(); };
+// v97: material = na loja + comprar fora previsto (contract.material guarda a soma, contract.outside a parte de fora)
+const stmSetC = {
+  "s-c-labor": (c, v) => { c.labor = v; },
+  "s-c-mat": (c, v) => { const o = stmOut(c); c.material = cents(Math.max(0, v) + o); c.outside = o; },
+  "s-c-out": (c, v) => { const st = cents(parseNum(c.material) - stmOut(c)); c.outside = cents(Math.max(0, v)); c.material = cents(st + c.outside); },
+};
+for (const id in stmSetC) {
+  $(id).oninput = (e) => { stmSetC[id](statement.contract, parseNum(e.target.value)); statement.contractAuto = false; renderStmContract(); renderStmSum(); };
   $(id).onblur = (e) => { if (parseNum(e.target.value)) e.target.value = priceIn(parseNum(e.target.value)); };
 }
+$("s-c-store").oninput = (e) => { statement.contract.store = e.target.value; renderStmContract(); renderStmSum(); };
+$("s-c-store").addEventListener("blur", () => { statement.contract.store = $("s-c-store").value.trim(); });
 $("s-c-disc").oninput = (e) => {
   const c = statement.contract, v = parseNum(e.target.value);
   if (c.discMode === "pct") c.discPct = clampPct(v); else c.discount = Math.max(0, v);
@@ -5540,7 +5636,7 @@ for (const b of $("s-c-disc-mode").children) b.onclick = () => {
   statement.contractAuto = false; renderStmContract(); renderStmSum();
 };
 for (const b of $("s-c-disc-on").children) b.onclick = () => { statement.contract.discOn = b.dataset.on; statement.contractAuto = false; renderStmContract(); renderStmSum(); };
-$("s-c-auto").onclick = () => { const q = quotes.find((x) => x.id === statement.quoteId); if (!q) return; statement.contract = stmContractOf(q); statement.contractAuto = true; renderStmContract(); renderStmSum(); };
+$("s-c-auto").onclick = () => { const q = quotes.find((x) => x.id === statement.quoteId); if (!q) return; statement.contract = stmContractOf(q, stmStoreOf(statement.contract)); statement.contractAuto = true; renderStmContract(); renderStmSum(); };
 const newStatement = () => { statement = blankStatement(); renderStatement(); window.scrollTo(0, 0); };
 $("btn-s-new").onclick = () => confirmNew($("btn-s-new"), "Novo demonstrativo", stmDraft(), newStatement);
 $("btn-s-new-2").onclick = () => confirmNew($("btn-s-new-2"), "Novo demonstrativo", stmDraft(), () => { show("statement"); newStatement(); });
@@ -5605,15 +5701,17 @@ function buildStatementPdf(s) {
   doc.autoTable({
     startY: y, margin: { left: M, right: M, top: 38 },
     head: [["#", "Data", "Descrição", "Tipo / forma", "Referente a", "Valor"]],
-    body: S.lines.length ? S.lines.map((l, i) => [i + 1, fmtDate(l.date), l.desc || "-", [S_KIND[l.kind] || "", stmPayPdf(l)].filter(Boolean).join("\n"), S_ON[l.on] || S_ON.labor, money(parseNum(l.value))])
+    body: S.lines.length ? S.lines.map((l, i) => [i + 1, fmtDate(l.date), [l.desc || (isMatKind(l.kind) ? "" : "-"), isMatKind(l.kind) && (l.store || "").trim() ? "Loja: " + l.store.trim() : ""].filter(Boolean).join("\n") || "-",
+      [S_KIND[l.kind] || "", stmPayPdf(l)].filter(Boolean).join("\n"), S_ON[lineOn(l)], money(parseNum(l.value))])
       : [[{ content: "Nenhum pagamento lançado", colSpan: 6, styles: { halign: "center", textColor: MUT } }]],
-    foot: [[{ content: "Total pago", colSpan: 5, styles: { halign: "right" } }, { content: money(S.paid), styles: { halign: "right" } }]],
+    foot: [[{ content: S.pm > 0 && S.pm < S.paid ? "Total lançado (mão de obra e material)" : "Total lançado", colSpan: 5, styles: { halign: "right" } }, { content: money(S.paid), styles: { halign: "right" } }]],
     showFoot: "lastPage",
     styles: { font: "helvetica", fontSize: 9, cellPadding: 2.2, textColor: INK, lineColor: LINE, lineWidth: 0.2 },
     headStyles: { fillColor: HEAD, textColor: HEADTXT, fontStyle: "bold" },
     footStyles: { fillColor: SOFT, textColor: INK, fontStyle: "bold" },
     alternateRowStyles: { fillColor: ALT },
     columnStyles: { 0: { cellWidth: 8, halign: "center" }, 1: { cellWidth: 21 }, 3: { cellWidth: 28 }, 4: { cellWidth: 27 }, 5: { cellWidth: 28, halign: "right" } },
+    didParseCell: (c) => { if (c.section === "body" && S.lines[c.row.index] && S.lines[c.row.index].kind === "fora" && c.column.index > 1) c.cell.styles.textColor = [46, 125, 50]; },
     didDrawPage: (d) => { if (d.pageNumber > 1) header(); },
   });
   y = doc.lastAutoTable.finalY + 7;
@@ -5661,11 +5759,11 @@ function buildStatementPdf(s) {
     const body = rows.map((r) => [r.l, cell(r.c), cell(r.p), cell(r.s)]);
     doc.autoTable({
       startY: y, margin: { left: M, right: M, top: 38 },
-      head: [["Resumo", "Contratado", "Pago", "Saldo"]], body,
+      head: [["Resumo", "Previsto / contratado", "Pago / comprado", "Saldo / falta"]], body,
       styles: { font: "helvetica", fontSize: 9.5, cellPadding: 2.2, textColor: INK, lineColor: LINE, lineWidth: 0.2 },
       headStyles: { fillColor: HEAD, textColor: HEADTXT, fontStyle: "bold" },
       columnStyles: { 1: { halign: "right", cellWidth: 36 }, 2: { halign: "right", cellWidth: 36 }, 3: { halign: "right", cellWidth: 36 } },
-      didParseCell: (c) => { if (c.section === "head" && c.column.index > 0) c.cell.styles.halign = "right"; if (c.section === "body" && c.row.index === body.length - 1) c.cell.styles.fontStyle = "bold";
+      didParseCell: (c) => { if (c.section === "head" && c.column.index > 0) c.cell.styles.halign = "right"; if (c.section === "body" && (rows[c.row.index].bold || (rows[c.row.index].ms && c.column.index === 3))) c.cell.styles.fontStyle = "bold";
         if (c.section === "body" && rows[c.row.index].red && c.column.index < 2) { c.cell.styles.textColor = [192, 57, 43]; c.cell.styles.fontStyle = "bold"; } },
       didDrawPage: (d) => { if (d.pageNumber > 1) header(); },
     });
@@ -5674,12 +5772,18 @@ function buildStatementPdf(s) {
   // Situação final em destaque
   if (y > 250) { doc.addPage(); header(); y = 44; }
   const bw = 96, bx = W - M - bw;
-  doc.setFillColor(...SOFT); doc.roundedRect(bx, y, bw, F.note ? 18 : 14, 2, 2, "F");
+  const sub2 = F.note || (F.of ? `Só ${F.of}; o material tem conta separada.` : "");
+  doc.setFillColor(...SOFT); doc.roundedRect(bx, y, bw, sub2 ? 18 : 14, 2, 2, "F");
   doc.setFont("helvetica", "bold"); doc.setFontSize(11); doc.setTextColor(...INK);
   doc.text(F.label.toUpperCase(), bx + 5, y + 9);
   doc.setFontSize(15); doc.setTextColor(...ACC); doc.text(money(F.value), W - M - 5, y + 9.5, { align: "right" });
-  if (F.note) { doc.setFont("helvetica", "normal"); doc.setFontSize(8.5); doc.setTextColor(...MUT); doc.text(F.note, bx + 5, y + 14.5); }
-  y += (F.note ? 18 : 14) + 8;
+  if (sub2) { doc.setFont("helvetica", "normal"); doc.setFontSize(8.5); doc.setTextColor(...MUT); doc.text(sub2, bx + 5, y + 14.5); }
+  y += (sub2 ? 18 : 14) + 5;
+  if (F.mat) {
+    doc.setFont("helvetica", "bold"); doc.setFontSize(9); doc.setTextColor(...INK);
+    const ml = doc.splitTextToSize(F.mat, bw); doc.text(ml, W - M, y + 1, { align: "right" }); y += 4.5 * ml.length;
+  }
+  y += 5;
   // Observações
   const note = (s.note || "").trim();
   if (note) {
@@ -5737,8 +5841,9 @@ async function stmNotas(s) {
 const stmPdf = async (s) => { await prepLogo(); return buildStatementPdf({ ...s, mySig: await inkBlue(s.mySig), clientSig: await inkBlue(s.clientSig), _notas: await stmNotas(s) }); };
 function stmMessage(s) {
   const first = (s.client.name || "").split(" ")[0], S = stmSum(s), F = stmFinal(S);
-  const end = !(S.contract > 0) ? "" : F.label === "Quitado" ? " Está tudo quitado." : `\n${F.label}: ${money(F.value)}.`;
-  return `Olá${first ? " " + first : ""}! Segue o demonstrativo de pagamentos${s.quoteNumber ? ` do orçamento nº ${pad4(s.quoteNumber)}` : ""}, com todos os valores pagos e lançados até ${fmtDate(s.date)}.\nTotal pago: ${money(S.paid)}.${end}\nQualquer dúvida estou à disposição.${bizName(profile) ? "\n" + bizName(profile) : ""}`;
+  const end = !(S.contract > 0) ? "" : F.label === "Quitado" ? ` ${F.note}` : `\n${F.label}${F.of ? ` (${F.of})` : ""}: ${money(F.value)}.`;
+  const parts = S.pm > 0 && S.pm < S.paid ? `\nMão de obra paga: ${money(S.plT)}. Material comprado/pago: ${money(S.pm)}.` : `\nTotal pago: ${money(S.paid)}.`;
+  return `Olá${first ? " " + first : ""}! Segue o demonstrativo de pagamentos${s.quoteNumber ? ` do orçamento nº ${pad4(s.quoteNumber)}` : ""}, com todos os valores pagos e lançados até ${fmtDate(s.date)}.${parts}${end}${F.mat ? "\n" + F.mat : ""}\nQualquer dúvida estou à disposição.${bizName(profile) ? "\n" + bizName(profile) : ""}`;
 }
 async function sendStatement(s) {
   return sendDoc({ doc: await stmPdf(s), name: stmFileName(s), who: s.client.name, phone: s.client.phone, message: stmMessage(s), rec: s, kind: "s" });
@@ -5961,7 +6066,30 @@ function enterApp() {
   let last = ""; try { last = sessionStorage.getItem("orc.view") || ""; } catch {}
   const st = navState();
   if (APP_VIEWS.includes(st.v)) show(st.v, "pop"); // recarregou: os passos do voltar continuam valendo
+  else if (openFromIcon()) {} // aberto por um ícone separado ou por um atalho (v95)
   else show(APP_VIEWS.includes(last) ? last : "home", "replace");
+}
+/* Ícones e atalhos (v95): pasta /icone-orcamento/ ou /icone-recibo/ (ícone separado) ou ?abrir=orcamento|recibo|demonstrativo (atalho de
+   segurar o dedo no ícone) abrem direto na lista da função; com &novo=1 abrem um novo em branco. O Início continua sendo
+   o primeiro passo, então o voltar do celular leva ao Início e depois sai, como sempre. Vale só na primeira abertura:
+   recarregar volta para a tela em que a pessoa estava. */
+let iconOpenDone = false;
+function openFromIcon() {
+  if (iconOpenDone) return false;
+  iconOpenDone = true;
+  const p = new URLSearchParams(location.search);
+  const what = (window.ICON_APP || p.get("abrir") || "").toLowerCase();
+  const fn = { orcamento: ["saved", "editor"], recibo: ["receipts", "receipt"], demonstrativo: ["statements", "statement"] }[what];
+  if (!fn) return false;
+  const novo = p.get("novo") === "1";
+  show("home", "replace");
+  show(novo ? fn[1] : fn[0]);
+  if (novo) {
+    const [draft, make, label] = what === "orcamento" ? [quoteDraft(), newQuote, "orçamento"] : what === "recibo" ? [receiptDraft(), newReceipt, "recibo"] : [stmDraft(), newStatement, "demonstrativo"];
+    if (draft) toast(`O ${label} que você não salvou continua aqui. Para começar outro, toque em + Novo ${label}.`);
+    else make();
+  }
+  return true;
 }
 // how: "push" (toque da pessoa, vira um passo do voltar), "pop" (veio do voltar), "replace" (abrir o app)
 function show(view, how = "push") {
