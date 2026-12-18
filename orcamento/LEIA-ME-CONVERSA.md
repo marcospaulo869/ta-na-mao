@@ -580,3 +580,16 @@ Veja "O que falta" no Panorama, no começo deste arquivo.
   precisa ser copiado quando o app muda. window.ICON_APP vem da pasta e troca o manifesto (scope e id da pasta).
 - O link antigo ?app=orcamento|recibo leva para a pasta nova. Atalhos de segurar o dedo continuam iguais.
   Teste: .testes/t96.js (precisa de servidor http: python3 -m http.server na pasta acima de ta-na-mao).
+
+## v97 (18/12/2026) - Demonstrativo: materiais comprados fora em conta separada da mão de obra
+- Pedido do Marcos: lançar "materiais comprados fora" (vidros, espelhos...) sem descontar do saldo da mão de obra, com
+  etapas: valor do projeto, material da loja (Compensados Pereira, nome editável), compras em outras lojas ao longo da obra.
+- "Valor do projeto": Mão de obra, Material na loja, Loja do material (contract.store), Comprar fora previsto
+  (contract.outside; contract.material continua sendo a soma loja + fora).
+- Novo tipo de lançamento "Materiais comprados fora" (botão verde "+ Materiais comprados fora"), com campo Loja (l.store).
+  Ele e o "Crédito na loja" ficam sempre "Referente a: Material" (campo travado).
+- Resumo: Material na loja / Materiais comprados fora / Total de material (previsto, comprado/pago, falta comprar ou
+  comprado além do previsto); Mão de obra (contratado, pago, saldo da mão de obra); extras; Total do projeto (sem saldo
+  misturado). "Saldo a receber" (barra, PDF, mensagem) = só mão de obra + materiais extras; linha à parte diz o material.
+- Lançamentos "Mão de obra + material" (recibo do valor total) são divididos na proporção do contratado.
+- Teste: .testes/t97.js.
