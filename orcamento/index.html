@@ -310,6 +310,7 @@ textarea.msgbox { display: block; width: 100%; box-sizing: border-box; font: inh
 .brand img { height: 46px; width: auto; max-width: 120px; border-radius: 6px; object-fit: contain; }
 .brand .seal { display: block; height: 46px; background: currentColor; -webkit-mask: center / contain no-repeat; mask: center / contain no-repeat; }
 #tb-name { font: 700 1.15rem var(--font-display); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.tb-ver { font: 500 0.72rem var(--font-body); color: var(--muted, currentColor); opacity: 0.75; margin-top: -4px; letter-spacing: 0.02em; } /* versão do app logo abaixo do nome da empresa, discreta */
 .subnav { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--bg); padding-block: 8px; margin-top: 0; }
 /* Estilo "Preto e dourado": mesmas variáveis, outra paleta (casa com a logomarca da Madeira Forte) */
 :root[data-brand="gold"] {
@@ -628,7 +629,7 @@ body.pv-open { overflow: hidden; }
 
 <div class="wrap">
   <div class="top" id="topbar" hidden>
-    <button class="brand" id="btn-home" title="Início"><span class="seal" id="tb-seal" hidden></span><img id="tb-logo" alt="" hidden><span id="tb-name">Orçamento e Recibo</span></button>
+    <button class="brand" id="btn-home" title="Início"><span class="seal" id="tb-seal" hidden></span><img id="tb-logo" alt="" hidden><span id="tb-name">Orçamento e Recibo</span><span id="tb-ver" class="tb-ver"></span></button>
     <div class="row">
       <button class="btn small orc" id="top-quote" type="button" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/></svg><span>Orçamento</span></button>
       <button class="btn small rec" id="top-receipt" type="button" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/><path d="M9.5 16c1-1 2-1 2.5 0s1.5 1 2.5 0"/></svg><span>Recibo</span></button>
@@ -4097,8 +4098,9 @@ const codeNumber = (n) => { const m = String(n || "").match(/(\d+)\D*$/); return
 const byQuoteNumber = (a, b) => (appNumber(b.number) - appNumber(a.number)) || (codeNumber(b.number) - codeNumber(a.number)) || String(b.start || "").localeCompare(String(a.start || ""));
 
 // Versão do app, mostrada no fim do Início: ajuda a saber se o celular já abriu a versão nova
-const APP_VERSION = "97";
+const APP_VERSION = "98";
 $("home-ver").textContent = `Versão ${APP_VERSION}`;
+$("tb-ver").textContent = `Versão ${APP_VERSION}`;
 
 /* ---------- Cópia de segurança (07/10/2026: o Marcos abriu o app no celular e o cadastro tinha sumido) ----------
    Tudo fica só no navegador deste aparelho. A cópia é um arquivo .txt (o compartilhar do Android não aceita .json) com o
