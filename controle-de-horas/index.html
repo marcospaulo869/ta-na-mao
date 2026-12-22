@@ -70,6 +70,7 @@ tr.wkrow .wkx b{font-size:15px}
 tr.wkrow .mut{color:var(--mut);font-size:12px;font-weight:400}
 small.vl,.vl{color:var(--err)}
 #tb td.l{max-width:240px}
+small.parte{display:block;color:var(--mut);font-size:10.5px;font-weight:600}
 small.nota{display:block;color:var(--mut);font-size:11.5px;line-height:1.35;margin:2px 0 4px;max-width:330px;white-space:normal;font-weight:400}
 small.nota:empty{display:none}
 .stp{font-weight:800;letter-spacing:.2px}.stp.ok{color:var(--pri)}.stp.no{color:var(--err)}
@@ -243,7 +244,7 @@ async function copy(txt,inp){try{await navigator.clipboard.writeText(txt);toast(
 
 /* ===== aviso de privacidade (LGPD) ===== */
 const POL_VERSAO='2026-10c';
-const APP_VERSAO='23/11/2026 · 1';
+const APP_VERSAO='22/12/2026 · 1';
 {const v=document.getElementById('ver');if(v)v.textContent='v '+APP_VERSAO}
 function politicaHtml(em){em=em||{};const f=(v,ph)=>v?esc(v):`<i>[${ph}]</i>`;
  return `<div class="privtxt"><h2>Aviso de privacidade</h2><p><small>Versão ${POL_VERSAO}</small></p>
@@ -461,6 +462,7 @@ function calcMonth(e,ym,recs,today){
   const meta=x.sched&&wd!==0?(wd===6?+e.metaSab:+e.metaSem)*60:0;
   if(w>0){
    if(b!=null&&c!=null&&c>=b){const alm=c-b;
+    if(alm<5&&w>240)x.al.push('Almoço de '+alm+' min: confira, pode ter faltado uma batida');
     if(w>360&&alm<60)x.al.push('Intervalo menor que 1h (CLT art. 71)');
     else if(w>240&&w<=360&&alm<15)x.al.push('Intervalo menor que 15min (CLT art. 71)')}
    else if(w>360&&(m1===0||m2===0))x.al.push('Mais de 6h sem intervalo (CLT art. 71)');
@@ -752,7 +754,7 @@ function rFolha(){
    tr.querySelector('.nota').textContent=x.nota?'ℹ '+x.nota:'';
    tr.querySelector('.c-al').textContent=x.al.join(' · ')});
   document.querySelectorAll('#tb tr.wkrow').forEach(tr=>{const W=R.weeks.find(w=>w.wk===tr.dataset.wk);
-   tr.firstElementChild.innerHTML=W?`<div class="wkl"><span><b>Semana ${pad(W.ini)} a ${pad(W.fim)}</b> · ${W.dias} dia(s) trabalhado(s) · ${hm(W.min)}${W.ext?` <span class="ext">(${hm(W.ext)} de extras)</span>`:''}</span>${W.ve?`<span class="wkx">Valor das horas extras: <b>${brl(W.ve)}</b></span>`:''}${W.vf?`<span class="wkx">Domingo/feriado: <b>${brl(W.vf)}</b></span>`:''}</div><div class="wk2">${W.vale||W.ajuda?`Horas da semana: <b>${brl(W.val)}</b>${W.ajuda?` · Ajuda de custo: <b>+ ${brl(W.ajuda)}</b>`:''}${W.vale?` · Vale: <b class="vl">− ${brl(W.vale)}</b>`:''} · ${W.ajuda?'Total a receber':'Valor com desconto'}: <b>${brl(W.val+W.ajuda-W.vale)}</b>`:`Valor acumulado da semana: <b>${brl(W.val)}</b>`}${(()=>{const t=statusSemana(e,W.wk);return t?`<div style="margin-top:4px">${stHtml(t)}</div>`:''})()}${W.ve||W.vf?` <small class="mut">(horas normais ${brl(W.vn)}${W.ve?' + extras '+brl(W.ve):''}${W.vf?' + domingo/feriado '+brl(W.vf):''})</small>`:''}</div>`:''});
+   tr.firstElementChild.innerHTML=W?`<div class="wkl"><span><b>Semana ${pad(W.ini)} a ${pad(W.fim)}</b> · ${W.dias} dia(s) trabalhado(s) · ${hm(W.min)}${W.ext?` <span class="ext">(${hm(W.ext)} de extras)</span>`:''}</span>${W.ve?`<span class="wkx">Valor das horas extras: <b>${brl(W.ve)}</b></span>`:''}${W.vf?`<span class="wkx">Domingo/feriado: <b>${brl(W.vf)}</b></span>`:''}</div><div class="wk2">${W.vale||W.ajuda?`Horas da semana: <b>${brl(W.val)}</b>${W.ajuda?` · Ajuda de custo: <b>+ ${brl(W.ajuda)}</b>`:''}${W.vale?` · Vale: <b class="vl">− ${brl(W.vale)}</b>`:''} · ${W.ajuda?'Total a receber':'Valor com desconto'}: <b>${brl(W.val+W.ajuda-W.vale)}</b>`:`Valor acumulado da semana: <b>${brl(W.val)}</b>`}${(()=>{const t=statusSemana(e,W.wk);const parc=W.wk<ym+'-01'||addD(W.wk,6)>ym+'-'+pad(dim(Y,M));return t?`<div style="margin-top:4px">${stHtml(t)}${parc?` <small class="mut">(valores acima são só a parte deste mês; semana inteira: devido ${brl(t.devido)})</small>`:''}</div>`:''})()}${W.ve||W.vf?` <small class="mut">(horas normais ${brl(W.vn)}${W.ve?' + extras '+brl(W.ve):''}${W.vf?' + domingo/feriado '+brl(W.vf):''})</small>`:''}</div>`:''});
   const T=R.T;
   $('#sum').innerHTML=clt?`<div><span>Horas normais</span><b>${hm(T.norm)}</b></div><div><span>Horas extras</span><b class="ext">${hm(T.ext)}</b></div>${T.fer?`<div><span>Domingos e feriados</span><b>${hm(T.fer)}</b></div>`:''}
    <div><span>Faltas</span><b>${T.nFaltas}</b></div><div><span>Valor da hora</span><b>${brl(R.hora)}</b></div><div><span>Salário base</span><b>${brl(e.salario)}</b></div>
@@ -762,7 +764,7 @@ function rFolha(){
    (clt&&T.nDsr?`<div class="warn">Falta injustificada em ${T.nDsr} semana(s): perde o descanso semanal remunerado (Lei 605/49), desconto de 1/30 do salário por semana.</div>`:'')+
    (T.acima?`<div class="warn">Atenção: ${hm(T.acima)} trabalhadas acima da jornada de ${e.jornada}h estão sendo pagas pelo valor normal, porque a opção <b>"Pagar hora extra"</b> está desmarcada na ficha de ${esc(e.nome)} (aba Equipe).</div>`:'')+
    (T.dAdm?`<div class="info">Admissão neste mês: salário proporcional, desconto de ${brl(T.dAdm)} pelos dias antes da admissão.</div>`:'');
-  paintFoot(R,e)};
+  paintFoot(R,e,ym)};
  $('#tb').addEventListener('input',ev=>{const f=ev.target.dataset.f;if(!f)return;const d=+ev.target.closest('tr').dataset.d;
   const mr=MR(),r=mr[d]=mr[d]||{};let v=ev.target.value;
   if(v==='00:00'&&'abcd'.includes(f)){v='';ev.target.value='';toast('00:00 é meia-noite e não é usado. Campo deixado vazio.')}
@@ -805,6 +807,7 @@ function centerWeek(ym){const td=todayS();if(td.slice(0,7)!==ym)return null;
 /* clicar numa semana do rodapé leva a Folha até ela, no meio da tela */
 /* pago x pendente: cruza o que deve ser pago na semana com o que o colaborador CONFIRMOU ter recebido */
 function statusSemana(e,wk){
+ if(S.cfg.pagDesde&&wk<mondayOf(S.cfg.pagDesde))return null; /* semana anterior ao início do controle de pagamentos */
  if(CLOUD){const [a,b]=[wk.slice(0,7),addD(wk,6).slice(0,7)];if(!LOADED[a]||!LOADED[b])return null}
  const W=calcSemana(e,wk),devido=r2(Math.max(0,W.val+W.ajuda-W.vales));
  if(!(W.dias>0)&&devido<=0)return null;
@@ -815,6 +818,22 @@ function statusSemana(e,wk){
   if(!rc)semPed+=v;else if(rc.status==='confirmado')conf+=v;else if(rc.status==='aguardando')aguard+=v;else contest+=v}
  conf=r2(conf);const falta=r2(devido-conf);
  return {devido,conf,aguard:r2(aguard),contest:r2(contest),semPed:r2(semPed),falta,pago:falta<=0.009}}
+/* soma de tudo que ainda falta pagar (semanas com controle), independente do mês aberto */
+function pendenciaTotal(e){
+ const ini=S.cfg.pagDesde?mondayOf(S.cfg.pagDesde):mondayOf(e.adm||(todayS().slice(0,4)+'-01-01')),fim=mondayOf(todayS());
+ let falta=0,credito=0,semanas=0;const faltam=new Set();
+ for(let wk=ini;wk<=fim;wk=addD(wk,7)){
+  if(CLOUD){const a=wk.slice(0,7),b=addD(wk,6).slice(0,7);if(!LOADED[a])faltam.add(a);if(!LOADED[b])faltam.add(b);if(!LOADED[a]||!LOADED[b])continue}
+  const t=statusSemana(e,wk);if(!t)continue;semanas++;
+  if(t.falta>0.009)falta+=t.falta;else if(t.falta<-0.009)credito+=-t.falta}
+ return {falta:r2(falta),credito:r2(credito),semanas,faltam:[...faltam]}}
+let PENDTOK=0;
+async function atualizaPend(e){const my=++PENDTOK;let r=pendenciaTotal(e);
+ if(CLOUD&&r.faltam.length){await Promise.all(r.faltam.map(loadMonth));if(my!==PENDTOK)return;r=pendenciaTotal(e)}
+ const el=document.getElementById('pendTot');if(!el||my!==PENDTOK)return;
+ el.innerHTML=r.falta>0.009?`Pendente de pagamento: <b class="stp no">${brl(r.falta)}</b>`:`<b class="stp ok">✔ Nada pendente</b>`;
+ el.title=r.credito>0.009?`Pago a mais em alguma semana: ${brl(r.credito)}`:'';
+ const c=document.getElementById('credTot');if(c)c.innerHTML=r.credito>0.009?`Pago a mais: <b>${brl(r.credito)}</b>`:''}
 function stNotas(t){return [t.aguard>0?`R$ ${brl(t.aguard).replace('R$','').trim()} pago, aguardando confirmação`:'',t.contest>0?`${brl(t.contest)} contestado`:'',t.semPed>0?`${brl(t.semPed)} pago sem pedido de confirmação`:'',t.conf>t.devido+0.009?`pago a mais: ${brl(t.conf-t.devido)}`:''].filter(Boolean)}
 function stHtml(t,curto){if(!t)return '';
  const n=stNotas(t).join(' · ');
@@ -832,9 +851,10 @@ function irParaSemana(wk){
  trs.forEach(tr=>{tr.classList.remove('pisca');void tr.offsetWidth;tr.classList.add('pisca')})}
 document.addEventListener('click',ev=>{const b=ev.target.closest('#foot [data-wk]');if(b)irParaSemana(b.dataset.wk)});
 document.addEventListener('keydown',ev=>{if((ev.key==='Enter'||ev.key===' ')&&ev.target.matches&&ev.target.matches('#foot [data-wk]')){ev.preventDefault();irParaSemana(ev.target.dataset.wk)}});
-function paintFoot(R,e){const T=R.T,clt=e.tipo==='clt';
- $('#foot').innerHTML=`<div class="wk">${R.weeks.map(w=>`<div data-wk="${w.wk}" role="button" tabindex="0" title="Ir para esta semana" aria-label="Ir para a semana ${pad(w.ini)} a ${pad(w.fim)}">Semana ${pad(w.ini)}–${pad(w.fim)}<b>${w.dias} dia(s) · ${hm(w.min)}</b>${brl(w.val)}${w.ext?` · <span class="ext">${hm(w.ext)} extra</span>`:''}${w.ve?`<br><span class="ext">Extras: ${brl(w.ve)}</span>`:''}${w.ajuda?`<br>Ajuda + ${brl(w.ajuda)}`:''}${w.vale?`<br><span class="vl">Vale − ${brl(w.vale)}</span>`:''}${w.vale||w.ajuda?` · ${brl(w.val+w.ajuda-w.vale)}`:''}${(()=>{const t=statusSemana(e,w.wk);return t?`<br>${stHtml(t,true)}${t.pago?'':''}`:''})()}</div>`).join('')}</div>
- <div class="mo"><span>Mês: <b>${T.diasTrab} dias · ${hm(T.total)}</b></span>${T.ext?`<span>Extras do mês: <b class="ext">${hm(T.ext)} · ${brl(T.vExt)}</b></span>`:''}<span class="dk">Valor das horas: <b>${brl(T.valHoras)}</b></span>${clt?`<span class="dk">Descontos: <b>${brl(T.dAtr+T.dFalta+T.dDsr+T.dAdm)}</b></span>`:''}${T.vales||T.ajuda?`<span>Total bruto: <b>${brl(T.pagar)}</b></span>${T.ajuda?`<span>Ajuda de custo: <b>+ ${brl(T.ajuda)}</b></span>`:''}${T.vales?`<span>Vales: <b>− ${brl(T.vales)}</b></span>`:''}<span class="tot">${T.vales?'A pagar após vales':'A pagar com ajuda de custo'}: <b>${brl(T.liquido)}</b></span>`:`<span class="tot">Total a pagar no mês${clt?' (bruto)':''}: <b>${brl(T.pagar)}</b></span>`}</div>`}
+function paintFoot(R,e,ym){const T=R.T,clt=e.tipo==='clt',ultimo=ym+'-'+pad(dim(+ym.slice(0,4),+ym.slice(5)));
+ $('#foot').innerHTML=`<div class="wk">${R.weeks.map(w=>`<div data-wk="${w.wk}" role="button" tabindex="0" title="Ir para esta semana" aria-label="Ir para a semana ${pad(w.ini)} a ${pad(w.fim)}">Semana ${pad(w.ini)}–${pad(w.fim)}${w.wk<ym+'-01'||addD(w.wk,6)>ultimo?' <small class="parte">(parte do mês)</small>':''}<b>${w.dias} dia(s) · ${hm(w.min)}</b>${brl(w.val)}${w.ext?` · <span class="ext">${hm(w.ext)} extra</span>`:''}${w.ve?`<br><span class="ext">Extras: ${brl(w.ve)}</span>`:''}${w.ajuda?`<br>Ajuda + ${brl(w.ajuda)}`:''}${w.vale?`<br><span class="vl">Vale − ${brl(w.vale)}</span>`:''}${w.vale||w.ajuda?` · ${brl(w.val+w.ajuda-w.vale)}`:''}${(()=>{const t=statusSemana(e,w.wk);return t?`<br>${stHtml(t,true)}${w.wk<ym+'-01'||addD(w.wk,6)>ultimo?`<small class="parte">Semana inteira: ${brl(t.devido)}</small>`:''}`:''})()}</div>`).join('')}</div>
+ <div class="mo"><span>Mês: <b>${T.diasTrab} dias · ${hm(T.total)}</b></span>${T.ext?`<span>Extras do mês: <b class="ext">${hm(T.ext)} · ${brl(T.vExt)}</b></span>`:''}<span class="dk">Valor das horas: <b>${brl(T.valHoras)}</b></span>${clt?`<span class="dk">Descontos: <b>${brl(T.dAtr+T.dFalta+T.dDsr+T.dAdm)}</b></span>`:''}${T.vales||T.ajuda?`<span>Total bruto: <b>${brl(T.pagar)}</b></span>${T.ajuda?`<span>Ajuda de custo: <b>+ ${brl(T.ajuda)}</b></span>`:''}${T.vales?`<span>Vales: <b>− ${brl(T.vales)}</b></span>`:''}<span class="tot">${T.vales?'Devido no mês após vales':'Devido no mês (com ajuda de custo)'}: <b>${brl(T.liquido)}</b></span>`:`<span class="tot">Total devido no mês${clt?' (bruto)':''}: <b>${brl(T.pagar)}</b></span>`}<span class="tot" id="pendTot">Pendente de pagamento: <b>…</b></span><span id="credTot" class="dk"></span></div>`;
+ setTimeout(()=>atualizaPend(e),250)}
 setInterval(()=>{if(CLOUD&&USER&&CUR==='folha'&&!document.hidden&&FOLHA)loadMonth(FOLHA.ym).then(()=>FOLHA&&FOLHA.sync())},15000);
 
 /* ===== fechamento semanal e pagamentos ===== */
@@ -1078,7 +1098,9 @@ async function enviarParaNuvem(d){
 function rCfg(){
  const el=$('#t-cfg'),y=+S.ym.slice(0,4),nac=feriadosAno(y);
  el.innerHTML=`<div class="card"><h2>Parâmetros gerais</h2><div class="grid"><div><label for="c-min">Salário mínimo vigente (R$)</label><input id="c-min" type="number" step="0.01" data-k="minimo" value="${S.cfg.minimo}"></div>
- <div><label for="c-zap">Meu WhatsApp (DDD + número)</label><input id="c-zap" type="tel" data-k="whats" value="${esc(S.cfg.whats||'')}" placeholder="11999999999"></div></div>
+ <div><label for="c-zap">Meu WhatsApp (DDD + número)</label><input id="c-zap" type="tel" data-k="whats" value="${esc(S.cfg.whats||'')}" placeholder="11999999999"></div>
+ <div><label for="c-pd">Controle de pagamentos começa em</label><input id="c-pd" type="date" data-k="pagDesde" value="${esc(S.cfg.pagDesde||'')}"></div></div>
+ <p class="note">Semanas <b>anteriores</b> à data do controle de pagamentos não aparecem como "pendentes". Use a data do primeiro pagamento que você registrou no sistema. Deixe vazio para controlar todas as semanas.</p>
  <p class="note">Valor padrão de salário para novos colaboradores CLT. Salário mínimo nacional de 2026: R$ 1.621,00. Confira o valor vigente.</p></div>
  <div class="card" id="empCard"><h2>Dados da empresa (para o aviso de privacidade)</h2><div class="grid">
   <div><label for="em-n">Nome da empresa</label><input id="em-n" data-k="nome" value="${esc(S.cfg.empresa.nome||'')}"></div>
@@ -1328,6 +1350,7 @@ function rEmpView(){
  $('#mNext').onclick=async()=>{EMP.ym=ymAdd(EMP.ym,1);await empFetch();rEmpView()};
  const doPunch=async(ext)=>{const btn=$(ext?'#bExt':'#bPunch'),mot=ext?$('#pMot').value.trim():null;
   if(ext&&mot.length<3){EMP.msg='Escreva o motivo do trabalho fora da empresa.';$('#pMsg').textContent=EMP.msg;return}
+  if(!ext&&!confirm('Registrar agora:\n\n'+(CAMPO[EMP.proximo]||'')+' às '+nowHM()+'\n\nEstá certo?'))return;
   btn.disabled=true;$('#pMsg').textContent='Pegando a sua localização…';
   const g=await pegarGps();$('#pMsg').textContent='Registrando…';
   const {data,error}=await sb.rpc('emp_punch',{p_token:EMP.tok,p_lat:g?g.lat:null,p_lon:g?g.lon:null,p_acc:g?g.acc:null,p_device_ts:new Date().toISOString(),p_externo:!!ext,p_motivo:mot});

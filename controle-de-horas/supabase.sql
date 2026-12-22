@@ -372,7 +372,7 @@ declare
   l jsonb; ips jsonb; raio int; d float8; best_d float8; best_n text;
   ip text; ipok boolean := false; gpsok boolean := false; tem_local boolean := false;
   n int; fld text; place text; st text; ok boolean; need_gps boolean; skew int;
-  dia_externo boolean;
+  dia_externo boolean; ult text; aprendeu boolean := false;
 begin
   select * into e from employees where token = p_token;
   if not found then return jsonb_build_object('ok', false, 'erro', 'Link inválido. Peça um novo ao responsável.'); end if;
@@ -383,8 +383,12 @@ begin
 
   select count(*) into n from punches where emp_id = e.id and day = hoje and status <> 'rejected';
   if n >= 4 then return jsonb_build_object('ok', false, 'erro', 'Você já registrou os 4 horários de hoje.'); end if;
-  if exists (select 1 from punches where emp_id = e.id and ts > agora - interval '20 seconds') then
-    return jsonb_build_object('ok', false, 'erro', 'Aguarde alguns segundos antes de registrar de novo.');
+  -- batida repetida: dois toques seguidos (ou um toque esquecido e outro logo depois) estragam a sequência do dia
+  select to_char(max(ts) at time zone 'America/Sao_Paulo', 'HH24:MI') into ult
+    from punches where emp_id = e.id and status <> 'rejected' and ts > agora - interval '3 minutes';
+  if ult is not null then
+    return jsonb_build_object('ok', false, 'erro',
+      'Você acabou de registrar às ' || ult || '. Espere alguns minutos antes de registrar de novo.');
   end if;
   fld := (array['a','b','c','d'])[n + 1];
 
@@ -420,6 +424,11 @@ begin
 
   need_gps := metodo in ('gps', 'both');
   ok := case metodo when 'ip' then ipok when 'gps' then gpsok when 'any' then (ipok or gpsok) else (ipok and gpsok) end;
+  -- "IP e GPS": a internet da empresa troca de número com frequência. Se o GPS confirma o local com boa precisão
+  -- e a empresa deixou ligado o aprendizado do IP, o IP novo passa a valer (por 30 dias) em vez de marcar "fora".
+  if not ok and metodo = 'both' and aprender and gpsok and not ipok and ip is not null and coalesce(p_acc, 999) <= 60 then
+    ok := true; aprendeu := true;
+  end if;
   if not tem_local then
     place := 'sem_verificacao'; ok := true;
   elsif ok then place := 'no_local';
@@ -441,7 +450,7 @@ begin
   end if;
 
   -- o servidor aprende o IP da empresa quando o GPS confirma o local
-  if place = 'no_local' and gpsok and not ipok and ip is not null and aprender and metodo in ('any', 'both') then
+  if place = 'no_local' and gpsok and not ipok and ip is not null and aprender and (aprendeu or metodo in ('any', 'both')) then
     perform ip_aprender(e.owner, ip);
   end if;
 
