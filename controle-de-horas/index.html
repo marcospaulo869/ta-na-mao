@@ -244,7 +244,7 @@ async function copy(txt,inp){try{await navigator.clipboard.writeText(txt);toast(
 
 /* ===== aviso de privacidade (LGPD) ===== */
 const POL_VERSAO='2026-10c';
-const APP_VERSAO='22/12/2026 · 1';
+const APP_VERSAO='22/12/2026 · 2';
 {const v=document.getElementById('ver');if(v)v.textContent='v '+APP_VERSAO}
 function politicaHtml(em){em=em||{};const f=(v,ph)=>v?esc(v):`<i>[${ph}]</i>`;
  return `<div class="privtxt"><h2>Aviso de privacidade</h2><p><small>Versão ${POL_VERSAO}</small></p>
@@ -834,6 +834,18 @@ async function atualizaPend(e){const my=++PENDTOK;let r=pendenciaTotal(e);
  el.innerHTML=r.falta>0.009?`Pendente de pagamento: <b class="stp no">${brl(r.falta)}</b>`:`<b class="stp ok">✔ Nada pendente</b>`;
  el.title=r.credito>0.009?`Pago a mais em alguma semana: ${brl(r.credito)}`:'';
  const c=document.getElementById('credTot');if(c)c.innerHTML=r.credito>0.009?`Pago a mais: <b>${brl(r.credito)}</b>`:''}
+/* semanas que ainda precisam de pagamento (descontando o que já foi registrado, mesmo sem confirmação) */
+async function semanasPendentes(e){
+ const ini=S.cfg.pagDesde?mondayOf(S.cfg.pagDesde):mondayOf(e.adm||(todayS().slice(0,4)+'-01-01')),fim=mondayOf(todayS());
+ if(CLOUD){const meses=new Set();for(let wk=ini;wk<=fim;wk=addD(wk,7)){meses.add(wk.slice(0,7));meses.add(addD(wk,6).slice(0,7))}
+  await Promise.all([...meses].filter(m=>!LOADED[m]).map(loadMonth));await loadRecibos()}
+ const L=[];for(let wk=ini;wk<=fim;wk=addD(wk,7)){const t=statusSemana(e,wk);if(!t)continue;
+  const resta=r2(t.devido-t.conf-t.aguard-t.semPed);if(resta>0.009)L.push({wk,resta,devido:t.devido})}
+ return L}
+/* reparte o valor do Pix entre as semanas marcadas, da mais antiga para a mais nova */
+function dividirValor(total,semanas){let sobra=r2(total);const partes=[];
+ for(const w of semanas.slice().sort((a,b)=>a.wk.localeCompare(b.wk))){if(sobra<=0.009)break;const v=r2(Math.min(sobra,w.resta));partes.push({wk:w.wk,v,quita:v>=w.resta-0.009,falta:r2(w.resta-v)});sobra=r2(sobra-v)}
+ return {partes,sobra}}
 function stNotas(t){return [t.aguard>0?`R$ ${brl(t.aguard).replace('R$','').trim()} pago, aguardando confirmação`:'',t.contest>0?`${brl(t.contest)} contestado`:'',t.semPed>0?`${brl(t.semPed)} pago sem pedido de confirmação`:'',t.conf>t.devido+0.009?`pago a mais: ${brl(t.conf-t.devido)}`:''].filter(Boolean)}
 function stHtml(t,curto){if(!t)return '';
  const n=stNotas(t).join(' · ');
@@ -933,7 +945,8 @@ function rPag(fresh){
   <div><label for="pg-d">Data do pagamento</label><input id="pg-d" type="date" value="${todayS()}"></div>
   <div><label for="pg-v">Valor pago (R$)</label><input id="pg-v" type="number" step="0.01" value="${r2(W.pagar)}"></div>
   <div><label for="pg-f">Forma</label><select id="pg-f">${FORMAS.map(f=>`<option>${f}</option>`).join('')}</select></div>
-  <div><label for="pg-r">Referente a</label><select id="pg-r"><option value="${mon}">Semana ${fmtBR(mon)} a ${fmtBR(W.fim)}</option><option value="vale">Vale (adiantamento)</option><option value="">Avulso (sem semana)</option></select></div>
+  <div><label for="pg-r">Referente a</label><select id="pg-r"><option value="${mon}">Semana ${fmtBR(mon)} a ${fmtBR(W.fim)}</option><option value="vale">Vale (adiantamento)</option><option value="multi">Várias semanas (dividir o valor)</option><option value="">Avulso (sem semana)</option></select></div>
+  <div id="multiBox" class="hide" style="grid-column:1/-1"></div>
   <div><label for="pg-o">Observação</label><input id="pg-o" placeholder="Ex.: Pix para a chave do telefone"></div>
   <div style="grid-column:1/-1"><label for="pasteBox">Comprovante do Pix (foto, print ou PDF)</label>
    <div id="pasteBox" tabindex="0" role="button" aria-label="Colar ou escolher o comprovante" style="border:2px dashed var(--line);border-radius:10px;padding:14px;text-align:center;cursor:pointer;outline-offset:2px">
@@ -962,11 +975,32 @@ function rPag(fresh){
  pb.addEventListener('drop',ev=>{ev.preventDefault();aceitaArquivo(pegaArquivo(ev.dataTransfer))});
  const erroPg=t=>{PAGMSG='';msg_(`<p class="warn" role="alert" style="font-weight:700;border:2px solid var(--err)">⚠ ${t}</p>`);toast('NÃO SALVOU: '+t.replace(/<[^>]+>/g,'').slice(0,80))};
  const msg_=h=>{const m=$('#pgMsg');if(m){m.innerHTML=h;m.scrollIntoView({block:'center',behavior:'smooth'})}};
+ let MULTI=[];
+ const multiMostra=()=>{const box=$('#multiBox');if(!box)return;
+  const total=+$('#pg-v').value||0,marcadas=MULTI.filter((w,i)=>{const c=box.querySelector('[data-mw="'+i+'"]');return c&&c.checked}),r=dividirValor(total,marcadas);
+  const prev=box.querySelector('#multiPrev');if(!prev)return;
+  prev.innerHTML=r.partes.length?r.partes.map(x=>`<div>Semana ${fmtBR(x.wk)} a ${fmtBR(addD(x.wk,6))}: <b>${brl(x.v)}</b> ${x.quita?'<span class="stp ok">(quita a semana)</span>':`<span class="stp no">(parcial: ainda falta ${brl(x.falta)})</span>`}</div>`).join('')+
+   (r.sobra>0.009?`<div class="warn" style="margin-top:6px">Sobram ${brl(r.sobra)}: marque mais semanas ou diminua o valor.</div>`:`<div style="margin-top:6px"><b>Total dividido: ${brl(total)}</b> em ${r.partes.length} semana(s).</div>`):'<div class="note">Marque as semanas e confira o valor do Pix.</div>'};
+ const multiAbre=async()=>{const box=$('#multiBox');if(!box)return;
+  if($('#pg-r').value!=='multi'){box.classList.add('hide');return}
+  box.classList.remove('hide');box.innerHTML='<p class="note">Procurando as semanas pendentes…</p>';
+  MULTI=await semanasPendentes(e);
+  if($('#pg-r').value!=='multi')return;
+  if(!MULTI.length){box.innerHTML='<p class="info">Nenhuma semana pendente. Está tudo pago.</p>';return}
+  box.innerHTML=`<p class="note"><b>Um Pix só para várias semanas.</b> O valor é dividido da semana mais antiga para a mais nova, e o sistema cria <b>um pagamento por semana</b>, todos com o mesmo comprovante. Digite acima o <b>valor total do Pix</b>.</p>
+   ${MULTI.map((w,i)=>`<label style="display:flex;gap:8px;align-items:center;font-weight:400;margin:3px 0"><input type="checkbox" data-mw="${i}" checked style="width:auto;min-height:0">Semana ${fmtBR(w.wk)} a ${fmtBR(addD(w.wk,6))} · falta <b>${brl(w.resta)}</b></label>`).join('')}
+   <div id="multiPrev" style="margin-top:8px"></div>
+   <button type="button" class="b" id="multiTudo" style="margin-top:6px">Preencher com o valor de todas as marcadas</button>`;
+  box.querySelectorAll('[data-mw]').forEach(c=>c.onchange=multiMostra);
+  $('#multiTudo').onclick=()=>{const t=MULTI.filter((w,i)=>box.querySelector('[data-mw="'+i+'"]').checked).reduce((a,w)=>a+w.resta,0);$('#pg-v').value=r2(t);multiMostra()};
+  multiMostra()};
+ $('#pg-r').onchange=multiAbre;$('#pg-v').addEventListener('input',multiMostra);
  $('#pgSave').onclick=async()=>{const v=+$('#pg-v').value,d=$('#pg-d').value,btn=$('#pgSave');
   if(!d||!(v>0)){erroPg('Informe a data e um valor maior que zero.');return}
   const fl=PASTED||$('#pg-a').files[0];
   if(fl&&!/^image\//.test(fl.type)&&fl.size>12*1024*1024){erroPg('O PDF é muito grande (máximo 12 MB).');return}
   if(fl&&fl.size>60*1024*1024){erroPg('O arquivo é grande demais.');return}
+  if($('#pg-r').value==='multi'){await salvaMulti(v,d,fl,btn);return}
   btn.disabled=true;msg_('<p class="note">Salvando… não feche a página.</p>');let file=null;
   try{if(fl)file=await storeFile(fl)}catch(x){
    if(!confirm('Não consegui guardar o comprovante ('+(x.message||x)+').\n\nSalvar o pagamento mesmo assim, SEM o comprovante?')){btn.disabled=false;erroPg('O comprovante não foi guardado: '+esc(x.message||x)+'. Nada foi salvo.');return}
@@ -984,6 +1018,25 @@ function rPag(fresh){
   const hh=new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
   PAGMSG=`<p class="info" role="status" style="font-weight:700">✔ ${np.ref==='vale'?'Vale':'Pagamento'} de ${brl(np.v)} salvo${CLOUD?' na nuvem':''} às ${hh}.${quer&&!aviso?' Aguardando a confirmação do colaborador.':''}${esc(aviso)}</p>`;
   toast('Pagamento salvo');rPag(true)};
+ const salvaMulti=async(v,d,fl,btn)=>{const box=$('#multiBox');
+  const marcadas=MULTI.filter((w,i)=>{const c=box.querySelector('[data-mw="'+i+'"]');return c&&c.checked}),r=dividirValor(v,marcadas);
+  if(!r.partes.length){erroPg('Marque pelo menos uma semana pendente.');return}
+  if(r.sobra>0.009){erroPg('Sobram '+brl(r.sobra)+' do valor do Pix. Marque mais semanas ou diminua o valor.');return}
+  btn.disabled=true;msg_('<p class="note">Salvando '+r.partes.length+' pagamento(s)… não feche a página.</p>');
+  const lote=uuid(),novos=[],arqs=[];
+  try{for(const x of r.partes){let file=null;if(fl)file=await storeFile(fl);if(file)arqs.push(file);
+    novos.push({id:uuid(),d,v:x.v,forma:$('#pg-f').value,ref:x.wk,obs:[$('#pg-o').value.trim(),r.partes.length>1?'Pix único de '+brl(v)+' dividido em '+r.partes.length+' semanas':''].filter(Boolean).join(' · '),file,lote})}}
+  catch(x){for(const f of arqs)await removeFile(f);btn.disabled=false;erroPg('Não consegui guardar o comprovante: '+esc(x.message||x)+'. Nada foi salvo.');return}
+  e.pagamentos=e.pagamentos||[];e.pagamentos.push(...novos);
+  if(!CLOUD)save();
+  else{clearTimeout(QUEUE['e'+e.id]);INFLIGHT.delete('e'+e.id);const rr=await doPersistEmp(e);
+   if(!rr.ok){e.pagamentos=e.pagamentos.filter(x=>!novos.includes(x));for(const f of arqs)await removeFile(f);btn.disabled=false;
+    erroPg('Não consegui salvar na nuvem ('+esc(rr.erro||'sem conexão')+'). Nada foi salvo. Verifique a internet e tente de novo.');return}}
+  PASTED=null;const quer=CLOUD&&$('#pg-c')&&$('#pg-c').checked;let falhou=0;
+  if(quer)for(const np of novos){if(!(await pedirCiencia(e,np)))falhou++}
+  const hh=new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+  PAGMSG=`<p class="info" role="status" style="font-weight:700">✔ ${novos.length} pagamento(s) somando ${brl(v)} salvos${CLOUD?' na nuvem':''} às ${hh}.${quer&&!falhou?' Aguardando a confirmação do colaborador.':''}${falhou?' '+falhou+' pedido(s) de confirmação não foram enviados: toque em "Pedir confirmação" no histórico.':''}</p>`;
+  toast('Pagamentos salvos');rPag(true)};
  el.querySelectorAll('[data-pc]').forEach(b=>b.onclick=async()=>{const p=e.pagamentos.find(x=>x.id===b.dataset.pc);if(!p)return;b.disabled=true;if(await pedirCiencia(e,p))toast('Pedido enviado ao colaborador');rPag(true)});
  el.querySelectorAll('[data-pcx]').forEach(b=>b.onclick=async()=>{b.disabled=true;const {error}=await sb.from('recibos').delete().eq('id',b.dataset.pcx);if(error)toast('Não cancelou: '+error.message);else toast('Pedido cancelado. O ponto do colaborador é liberado');await loadRecibos();rPag(true)});
  el.querySelectorAll('[data-pp]').forEach(b=>b.onclick=()=>{const rc=REC.list.find(r=>r.id===b.dataset.pp);if(rc)abrirCiencia(rc,e)});
