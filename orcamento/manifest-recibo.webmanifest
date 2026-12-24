@@ -1,0 +1,51 @@
+{
+  "id": "ta-na-mao/icone-recibo/",
+  "name": "Recibo - Madeira Forte",
+  "short_name": "Recibo",
+  "description": "Abre direto no Recibo. Usa os mesmos dados do app Orçamento e Recibo.",
+  "lang": "pt-BR",
+  "start_url": "../icone-recibo/",
+  "scope": "../icone-recibo/",
+  "display": "standalone",
+  "background_color": "#FFFFFF",
+  "theme_color": "#D9781F",
+  "icons": [
+    {
+      "src": "img/icone-recibo-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "img/icone-recibo-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "img/icone-recibo-maskable-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "img/icone-recibo-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Novo recibo",
+      "url": "../icone-recibo/?novo=1",
+      "icons": [
+        {
+          "src": "img/icone-recibo-96.png",
+          "sizes": "96x96",
+          "type": "image/png"
+        }
+      ]
+    }
+  ]
+}

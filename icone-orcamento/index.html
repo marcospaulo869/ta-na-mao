@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<title>Orçamento</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="manifest" href="../orcamento/manifest-orcamento.webmanifest">
+<link rel="apple-touch-icon" href="../orcamento/img/icone-orcamento-180.png">
+<body style="margin:0;font:16px sans-serif;display:grid;place-items:center;min-height:100vh;color:#555">
+<p id="msg">Abrindo…</p>
+<script>
+/* Ícone separado do Orçamento (v96). Fica numa pasta própria para o Chrome do Android aceitar instalar como um app
+   diferente do app completo (pasta orcamento/). Carrega o mesmo app (../orcamento/index.html): mesmo endereço,
+   mesmos dados, mesma senha. A <base> faz as imagens e o manifesto saírem da pasta orcamento/. */
+fetch("../orcamento/index.html", { cache: "no-cache" }).then(function (r) {
+  if (!r.ok) throw new Error(r.status);
+  return r.text();
+}).then(function (h) {
+  h = h.replace(/<head>|<meta charset="utf-8">/i, function (m) { return m + '\n<base href="../orcamento/">'; });
+  document.open(); document.write(h); document.close();
+}).catch(function () {
+  document.getElementById("msg").innerHTML = 'Sem internet para abrir agora. <a href="./">Tentar de novo</a>';
+});
+</script>
+</body>
+</html>
