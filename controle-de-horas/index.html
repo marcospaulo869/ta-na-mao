@@ -244,7 +244,7 @@ async function copy(txt,inp){try{await navigator.clipboard.writeText(txt);toast(
 
 /* ===== aviso de privacidade (LGPD) ===== */
 const POL_VERSAO='2026-10c';
-const APP_VERSAO='22/12/2026 · 2';
+const APP_VERSAO='24/12/2026 · 1';
 {const v=document.getElementById('ver');if(v)v.textContent='v '+APP_VERSAO}
 function politicaHtml(em){em=em||{};const f=(v,ph)=>v?esc(v):`<i>[${ph}]</i>`;
  return `<div class="privtxt"><h2>Aviso de privacidade</h2><p><small>Versão ${POL_VERSAO}</small></p>
@@ -821,19 +821,25 @@ function statusSemana(e,wk){
 /* soma de tudo que ainda falta pagar (semanas com controle), independente do mês aberto */
 function pendenciaTotal(e){
  const ini=S.cfg.pagDesde?mondayOf(S.cfg.pagDesde):mondayOf(e.adm||(todayS().slice(0,4)+'-01-01')),fim=mondayOf(todayS());
- let falta=0,credito=0,semanas=0;const faltam=new Set();
+ let falta=0,credito=0,semanas=0;const faltam=new Set(),lista=[];
  for(let wk=ini;wk<=fim;wk=addD(wk,7)){
   if(CLOUD){const a=wk.slice(0,7),b=addD(wk,6).slice(0,7);if(!LOADED[a])faltam.add(a);if(!LOADED[b])faltam.add(b);if(!LOADED[a]||!LOADED[b])continue}
   const t=statusSemana(e,wk);if(!t)continue;semanas++;
-  if(t.falta>0.009)falta+=t.falta;else if(t.falta<-0.009)credito+=-t.falta}
- return {falta:r2(falta),credito:r2(credito),semanas,faltam:[...faltam]}}
+  if(t.falta>0.009){falta+=t.falta;lista.push({wk,falta:t.falta})}else if(t.falta<-0.009)credito+=-t.falta}
+ /* o que foi pago a mais abate a pendência, começando pela semana pendente mais antiga */
+ let sobra=r2(credito);const aplic={};
+ for(const w of lista){if(sobra<=0.009)break;const u=r2(Math.min(sobra,w.falta));aplic[w.wk]={usa:u,liquida:r2(w.falta-u)};sobra=r2(sobra-u)}
+ const usado=Object.values(aplic).reduce((a,x)=>a+x.usa,0);
+ return {falta:r2(falta),credito:r2(credito),usado:r2(usado),liquido:r2(falta-usado),aplic,semanas,faltam:[...faltam]}}
 let PENDTOK=0;
 async function atualizaPend(e){const my=++PENDTOK;let r=pendenciaTotal(e);
  if(CLOUD&&r.faltam.length){await Promise.all(r.faltam.map(loadMonth));if(my!==PENDTOK)return;r=pendenciaTotal(e)}
  const el=document.getElementById('pendTot');if(!el||my!==PENDTOK)return;
- el.innerHTML=r.falta>0.009?`Pendente de pagamento: <b class="stp no">${brl(r.falta)}</b>`:`<b class="stp ok">✔ Nada pendente</b>`;
- el.title=r.credito>0.009?`Pago a mais em alguma semana: ${brl(r.credito)}`:'';
- const c=document.getElementById('credTot');if(c)c.innerHTML=r.credito>0.009?`Pago a mais: <b>${brl(r.credito)}</b>`:''}
+ el.innerHTML=r.liquido>0.009?`Pendente de pagamento: <b class="stp no">${brl(r.liquido)}</b>`:`<b class="stp ok">✔ Nada pendente</b>`;
+ el.title=r.credito>0.009?`Pendente bruto ${brl(r.falta)} menos ${brl(r.usado)} pagos a mais em outras semanas`:'';
+ const c=document.getElementById('credTot');if(c)c.innerHTML=r.usado>0.009?`já descontado o pago a mais de <b>${brl(r.usado)}</b>`:(r.credito>0.009?`Pago a mais: <b>${brl(r.credito)}</b>`:'');
+ document.querySelectorAll('#foot small[data-cred]').forEach(x=>x.remove());
+ for(const wk in r.aplic){const box=document.querySelector('#foot [data-wk="'+wk+'"]');if(box)box.insertAdjacentHTML('beforeend',`<small class="parte" data-cred="1" style="color:var(--pri)">− R$ ${r.aplic[wk].usa.toFixed(2).replace('.',',')} pago a mais antes · falta ${brl(r.aplic[wk].liquida)}</small>`)}}
 /* semanas que ainda precisam de pagamento (descontando o que já foi registrado, mesmo sem confirmação) */
 async function semanasPendentes(e){
  const ini=S.cfg.pagDesde?mondayOf(S.cfg.pagDesde):mondayOf(e.adm||(todayS().slice(0,4)+'-01-01')),fim=mondayOf(todayS());
@@ -987,12 +993,13 @@ function rPag(fresh){
   MULTI=await semanasPendentes(e);
   if($('#pg-r').value!=='multi')return;
   if(!MULTI.length){box.innerHTML='<p class="info">Nenhuma semana pendente. Está tudo pago.</p>';return}
-  box.innerHTML=`<p class="note"><b>Um Pix só para várias semanas.</b> O valor é dividido da semana mais antiga para a mais nova, e o sistema cria <b>um pagamento por semana</b>, todos com o mesmo comprovante. Digite acima o <b>valor total do Pix</b>.</p>
+  const cred=pendenciaTotal(e).credito;
+  box.innerHTML=`<p class="note"><b>Um Pix só para várias semanas.</b> O valor é dividido da semana mais antiga para a mais nova, e o sistema cria <b>um pagamento por semana</b>, todos com o mesmo comprovante. Digite acima o <b>valor total do Pix</b>.${cred>0.009?` Você tem <b>${brl(cred)}</b> pagos a mais antes: o botão abaixo já desconta esse valor.`:''}</p>
    ${MULTI.map((w,i)=>`<label style="display:flex;gap:8px;align-items:center;font-weight:400;margin:3px 0"><input type="checkbox" data-mw="${i}" checked style="width:auto;min-height:0">Semana ${fmtBR(w.wk)} a ${fmtBR(addD(w.wk,6))} · falta <b>${brl(w.resta)}</b></label>`).join('')}
    <div id="multiPrev" style="margin-top:8px"></div>
-   <button type="button" class="b" id="multiTudo" style="margin-top:6px">Preencher com o valor de todas as marcadas</button>`;
+   <button type="button" class="b" id="multiTudo" style="margin-top:6px">Preencher com o valor de todas as marcadas${cred>0.009?' (já descontando o pago a mais)':''}</button>`;
   box.querySelectorAll('[data-mw]').forEach(c=>c.onchange=multiMostra);
-  $('#multiTudo').onclick=()=>{const t=MULTI.filter((w,i)=>box.querySelector('[data-mw="'+i+'"]').checked).reduce((a,w)=>a+w.resta,0);$('#pg-v').value=r2(t);multiMostra()};
+  $('#multiTudo').onclick=()=>{const t=MULTI.filter((w,i)=>box.querySelector('[data-mw="'+i+'"]').checked).reduce((a,w)=>a+w.resta,0);$('#pg-v').value=r2(Math.max(0,t-Math.min(cred,t)));multiMostra()};
   multiMostra()};
  $('#pg-r').onchange=multiAbre;$('#pg-v').addEventListener('input',multiMostra);
  $('#pgSave').onclick=async()=>{const v=+$('#pg-v').value,d=$('#pg-d').value,btn=$('#pgSave');
